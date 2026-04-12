@@ -98,9 +98,30 @@
 		transition: .18s ease-in-out;
 	}
 
+	// Primitives
+
+	:root {
+		--blue-1: #fcfdfe;
+		--blue-2: #f6f9fe;
+		--blue-3: #eaf3fe;
+		--blue-4: #dcebff;
+		--blue-5: #cbe1fe;
+		--blue-6: #b6d5fb;
+		--blue-7: #9ec3f1;
+		--blue-8: #7babe7;
+		--blue-9: #0f5eb0;
+		--blue-10: #004f9f;
+		--blue-11: #1b67b9;
+		--blue-12: #153459;
+
+		// Semantics
+		--bg-color: var(--blue-9);
+		--text-color: var(--blue-9);
+	}
+
 	body {
     	@include font-bold;
-    	background-color: #2265fb;
+    	background-color: var(--bg-color);
     	color: #fff;
 	}
 
@@ -114,7 +135,7 @@
 
 	.top {
 		background-color: #fff;
-		color: #2265fb;
+		color: var(--text-color);
 		width: 100%;
 		height: 50vh;
 		display: flex;
@@ -154,7 +175,7 @@
                 }
         
                 &:hover {
-                    color: rgb(10, 255, 167);
+                    color: #9BF0D9;
                 }
             }
         }
