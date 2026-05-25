@@ -1,7 +1,8 @@
 {
-  "name": "cammorgan-v2",
+  "name": "cammorgan",
   "type": "module",
   "version": "0.0.1",
+  "packageManager": "pnpm@11.2.2",
   "engines": {
     "node": ">=22.12.0"
   },
