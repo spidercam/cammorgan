@@ -1,3 +1,7 @@
+# pnpm supply-chain defaults (pnpm 11): minimumReleaseAge stays at default (~24h).
+# Do not add minimumReleaseAge: 0, dangerouslyAllowAllBuilds, or set allowBuilds
+# entries below to true unless you trust the package and need its install script.
+
 allowBuilds:
   '@parcel/watcher': false
   esbuild: false
