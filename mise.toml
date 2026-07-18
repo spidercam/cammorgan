@@ -1,0 +1,6 @@
+[tools]
+node = "22"
+pnpm = "11.2.2"
+
+[env]
+_.path = ["{{config_root}}/node_modules/.bin"]
