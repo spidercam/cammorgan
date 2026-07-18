@@ -6,10 +6,17 @@ This is the personal website of Cam Morgan. Built using [Astro](https://astro.bu
 
 ## Toolchain
 
-This repo pins **pnpm 11.2.2** via the `packageManager` field in `package.json`.
+This repo uses [mise](https://mise.en.dev/) to pin local tool versions in `mise.toml`:
+
+* **Node** 22 (requires **22.12+** per `engines` in `package.json`)
+* **pnpm** 11.2.2 (also pinned via `packageManager` in `package.json`)
+
+```bash
+mise install
+pnpm install --frozen-lockfile
 ```
 
-Node **22.12+** is required (`engines` in `package.json`).
+`mise` manages which Node/pnpm binaries you use in this directory. `package.json` remains the ecosystem-facing source of truth for Node and package-manager compatibility.
 
 ## Package security (pnpm)
 
@@ -17,9 +24,9 @@ Install scripts for native tooling (`esbuild`, `sharp`, `@parcel/watcher`) are b
 
 ## Commands
 
-All commands are run from the root of the project, from a terminal:
+All commands are run from the root of the project:
 
-* To run this project: `pnpm install`
-* To run dev and start server on localhost: `pnpm astro dev`
-* To build production to dist: `pnpm astro build`
-* To preview build locally before deploying: `pnpm astro preview`
+* Install dependencies: `pnpm install`
+* Dev server: `pnpm dev`
+* Production build: `pnpm build`
+* Preview build: `pnpm preview`
