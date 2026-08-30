@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: cammorgan
+    runtime: static
+    repo: https://github.com/spidercam/cammorgan
+    branch: master
+    buildCommand: pnpm install --frozen-lockfile && pnpm build
+    staticPublishPath: dist
+    envVars:
+      - key: NODE_VERSION
+        value: 22.18.0
+      - key: SKIP_INSTALL_DEPS
+        value: "true"
+    headers:
+      - path: /_astro/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
