@@ -9,7 +9,7 @@ This is the personal website of Cam Morgan. Built using [Astro](https://astro.bu
 This repo uses [mise](https://mise.en.dev/) to pin local tool versions in `mise.toml`:
 
 * **Node** 22 (requires **22.12+** per `engines` in `package.json`)
-* **pnpm** 11.2.2 (also pinned via `packageManager` in `package.json`)
+* **pnpm** 12 (also pinned via `packageManager` in `package.json`)
 
 ```bash
 mise install
