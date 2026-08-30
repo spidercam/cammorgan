@@ -23,6 +23,6 @@
     "tailwindcss": "^4.2.2"
   },
   "devDependencies": {
-    "sass": "^1.99.0"
+    "sass": "^1.103.1"
   }
 }
