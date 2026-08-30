@@ -24,16 +24,22 @@ pnpm install --frozen-lockfile
 
 ## Deploy (Render)
 
-The site deploys to [Render](https://render.com/) as a static site at [cammorgan.onrender.com](https://cammorgan.onrender.com). Configuration lives in `render.yaml` — pushes to `master` trigger builds automatically.
+The site deploys to [Render](https://render.com/) as a static site at [cammorgan.onrender.com](https://cammorgan.onrender.com). Pushes to `master` trigger builds automatically. Configure the service in the [Render dashboard](https://dashboard.render.com/static/srv-d5emudchg0os73fljhdg):
 
 | Setting | Value |
 |---------|-------|
-| Build | `pnpm install --frozen-lockfile && pnpm build` |
-| Publish | `dist` |
-| Node | `22.18.0` (via `.node-version` and `NODE_VERSION`) |
-| Dashboard | [cammorgan on Render](https://dashboard.render.com/static/srv-d5emudchg0os73fljhdg) |
+| Build command | `pnpm install --frozen-lockfile && pnpm build` |
+| Publish directory | `dist` |
+| Branch | `master` |
 
-`SKIP_INSTALL_DEPS=true` avoids Render's automatic pnpm install (which passes flags incompatible with pnpm 12). Dependencies install only via the build command. No GitHub Actions required.
+Environment variables (Settings → Environment):
+
+| Variable | Value |
+|----------|-------|
+| `NODE_VERSION` | `22.18.0` |
+| `SKIP_INSTALL_DEPS` | `true` |
+
+`SKIP_INSTALL_DEPS` avoids Render's automatic pnpm install (which passes flags incompatible with pnpm 12). Dependencies install only via the build command. No GitHub Actions or Blueprint required.
 
 ## Package security (pnpm)
 
