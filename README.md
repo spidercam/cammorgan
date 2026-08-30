@@ -39,7 +39,13 @@ Environment variables (Settings → Environment):
 | `NODE_VERSION` | `22.18.0` |
 | `SKIP_INSTALL_DEPS` | `true` |
 
-`SKIP_INSTALL_DEPS` avoids Render's automatic pnpm install (which passes flags incompatible with pnpm 12). Dependencies install only via the build command. No GitHub Actions or Blueprint required.
+`SKIP_INSTALL_DEPS` avoids Render's automatic pnpm install (which passes flags incompatible with pnpm 12). Dependencies install only via the build command.
+
+## Dependency updates (Dependabot)
+
+[Dependabot](https://docs.github.com/en/code-security/dependabot) opens weekly PRs on GitHub (`.github/dependabot.yml`). Related packages are grouped so Astro, React, and Tailwind stay in sync.
+
+Pull requests run the CI workflow (`.github/workflows/ci.yml`) before merge. After merging a **pnpm** bump, sync the version in `mise.toml` to match `package.json` `packageManager`. After a **Node** bump in `.node-version`, update Render `NODE_VERSION` to match.
 
 ## Package security (pnpm)
 
