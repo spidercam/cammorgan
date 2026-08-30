@@ -11,7 +11,7 @@ Tool versions are pinned in three places so local dev and Render stay aligned:
 | Tool | Local (`mise.toml`) | Deploy (`.node-version` / `NODE_VERSION`) | Ecosystem (`package.json`) |
 |------|---------------------|---------------------------------------------|----------------------------|
 | Node | 22.18.0 | 22.18.0 | `>=22.12.0 <23.0.0` |
-| pnpm | 12.0.0 | (from `pnpm-lock.yaml`) | `pnpm@12.0.0` |
+| pnpm | 12.0.0 | (from `pnpm-lock.yaml`) | (from `mise.toml` / CI) |
 
 This repo uses [mise](https://mise.en.dev/) for local Node and pnpm:
 
@@ -20,7 +20,7 @@ mise install
 pnpm install --frozen-lockfile
 ```
 
-`mise` manages which binaries you use in this directory. `package.json` and `.node-version` are the ecosystem-facing sources of truth for compatibility and deployment.
+`mise` manages which binaries you use in this directory. `package.json` and `.node-version` are the ecosystem-facing sources of truth for Node compatibility and deployment. pnpm is pinned in `mise.toml` (and used by CI via `mise-action`); the lockfile stays a single YAML document so GitHub Dependabot can update it.
 
 ## Deploy (Render)
 
@@ -45,7 +45,7 @@ Environment variables (Settings → Environment):
 
 [Dependabot](https://docs.github.com/en/code-security/dependabot) opens weekly PRs on GitHub (`.github/dependabot.yml`). Related packages are grouped so Astro, React, and Tailwind stay in sync.
 
-Pull requests run the CI workflow (`.github/workflows/ci.yml`) before merge. After merging a **pnpm** bump, sync the version in `mise.toml` to match `package.json` `packageManager`. After a **Node** bump in `.node-version`, update Render `NODE_VERSION` to match.
+Pull requests run the CI workflow (`.github/workflows/ci.yml`) before merge. After merging a **pnpm** bump, sync the version in `mise.toml`. After a **Node** bump in `.node-version`, update Render `NODE_VERSION` to match.
 
 ## Package security (pnpm)
 

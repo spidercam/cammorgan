@@ -13,6 +13,8 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: deps
+    cooldown:
+      default-days: 1
     groups:
       astro:
         patterns:
