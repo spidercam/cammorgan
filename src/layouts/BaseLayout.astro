@@ -1,5 +1,6 @@
 ---
-import '../styles/main.scss';
+import '@fontsource/montserrat/700.css';
+import '../styles/global.scss';
 
 interface Props {
 	title?: string;
@@ -23,10 +24,6 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="generator" content={Astro.generator} />
 		<meta name="description" content={description} />
-		<link
-			href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&display=swap"
-			rel="stylesheet"
-		/>
 		<link rel="canonical" href={canonicalURL} />
 		<meta property="og:title" content={title} />
 		<meta property="og:description" content={description} />
