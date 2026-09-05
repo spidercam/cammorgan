@@ -19,7 +19,7 @@
 }
 
 .title {
-	font-size: clamp(2rem, 8vw, 3rem);
+	font-size: clamp(2.5rem, 8vw, 3rem);
 	align-self: flex-end;
 	text-align: center;
 	margin: 0 auto 0.5rem;
@@ -31,6 +31,7 @@
 }
 
 .list {
+	font-size: 1.25rem;
 	display: inline-flex;
 	flex-wrap: wrap;
 	justify-content: center;
