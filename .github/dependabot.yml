@@ -20,16 +20,6 @@ updates:
         patterns:
           - astro
           - "@astrojs/*"
-      react:
-        patterns:
-          - react
-          - react-dom
-          - "@types/react"
-          - "@types/react-dom"
-      tailwind:
-        patterns:
-          - tailwindcss
-          - "@tailwindcss/*"
 
   - package-ecosystem: github-actions
     directory: /

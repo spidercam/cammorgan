@@ -24,26 +24,20 @@ pnpm install --frozen-lockfile
 
 ## Deploy (Render)
 
-The site deploys to [Render](https://render.com/) as a static site at [cammorgan.onrender.com](https://cammorgan.onrender.com). Pushes to `master` trigger builds automatically. Configure the service in the [Render dashboard](https://dashboard.render.com/static/srv-d5emudchg0os73fljhdg):
-
-| Setting | Value |
-|---------|-------|
-| Build command | `pnpm install --frozen-lockfile && pnpm build` |
-| Publish directory | `dist` |
-| Branch | `master` |
-
-Environment variables (Settings → Environment):
-
-| Variable | Value |
-|----------|-------|
-| `NODE_VERSION` | `22.18.0` |
-| `SKIP_INSTALL_DEPS` | `true` |
+The site deploys to [Render](https://render.com/) as a static site at [cammorgan.onrender.com](https://cammorgan.onrender.com). Service settings are codified in [`render.yaml`](render.yaml) at the repo root (build command, publish path, env vars). Pushes to `master` trigger builds automatically.
 
 `SKIP_INSTALL_DEPS` avoids Render's automatic pnpm install (which passes flags incompatible with pnpm 12). Dependencies install only via the build command.
 
+## Styling & UI stack
+
+The landing page uses **SCSS** (`src/styles/`). React and Tailwind were removed until a UI framework/CSS approach is chosen. To re-add later:
+
+- **React:** `pnpm add @astrojs/react react react-dom` and register the integration in `astro.config.mjs`
+- **Tailwind:** `pnpm add tailwindcss @tailwindcss/vite`, wire the Vite plugin, and import Tailwind in a global CSS file
+
 ## Dependency updates (Dependabot)
 
-[Dependabot](https://docs.github.com/en/code-security/dependabot) opens weekly PRs on GitHub (`.github/dependabot.yml`). Related packages are grouped so Astro, React, and Tailwind stay in sync.
+[Dependabot](https://docs.github.com/en/code-security/dependabot) opens weekly PRs on GitHub (`.github/dependabot.yml`). Related packages are grouped so Astro stays in sync.
 
 Pull requests run the CI workflow (`.github/workflows/ci.yml`) before merge. After merging a **pnpm** bump, sync the version in `mise.toml`. After a **Node** bump in `.node-version`, update Render `NODE_VERSION` to match.
 
@@ -59,3 +53,4 @@ All commands are run from the root of the project:
 * Dev server: `pnpm dev`
 * Production build: `pnpm build`
 * Preview build: `pnpm preview`
+* Type check: `pnpm check`
