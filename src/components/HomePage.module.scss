@@ -19,6 +19,7 @@
 }
 
 .title {
+	@include font-extrabold;
 	font-size: clamp(2.5rem, 8vw, 3rem);
 	align-self: flex-end;
 	text-align: center;
