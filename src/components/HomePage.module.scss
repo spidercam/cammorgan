@@ -1,0 +1,69 @@
+@use '../styles/mixins' as *;
+
+.main {
+	margin: 0 auto;
+	text-align: center;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+}
+
+.top {
+	background-color: var(--color-surface);
+	color: var(--color-fg-on-light);
+	width: 100%;
+	height: 50vh;
+	height: 50dvh;
+	display: flex;
+}
+
+.title {
+	font-size: clamp(2rem, 8vw, 3rem);
+	align-self: flex-end;
+	text-align: center;
+	margin: 0 auto 0.5rem;
+	line-height: 1;
+}
+
+.bottom {
+	margin-block: 1rem;
+}
+
+.list {
+	display: inline-flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	list-style-type: none;
+	margin: 0;
+	padding: 0;
+
+	@media (width < 30rem) {
+		flex-direction: column;
+	}
+}
+
+.item {
+	margin: 4px 10px;
+}
+
+.link {
+	color: var(--color-link);
+	text-decoration: none;
+	@include transition-color;
+
+	&:link,
+	&:visited {
+		color: var(--color-link);
+	}
+
+	&:hover,
+	&:focus-visible {
+		color: var(--color-link-hover);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--color-link-hover);
+		outline-offset: 2px;
+	}
+}

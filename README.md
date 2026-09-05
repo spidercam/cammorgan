@@ -30,10 +30,13 @@ The site deploys to [Render](https://render.com/) as a static site at [cammorgan
 
 ## Styling & UI stack
 
-The landing page uses **SCSS** (`src/styles/`). React and Tailwind were removed until a UI framework/CSS approach is chosen. To re-add later:
+The site uses **Astro + React** with **restructured SCSS**:
 
-- **React:** `pnpm add @astrojs/react react react-dom` and register the integration in `astro.config.mjs`
-- **Tailwind:** `pnpm add tailwindcss @tailwindcss/vite`, wire the Vite plugin, and import Tailwind in a global CSS file
+- **Global SCSS** (`src/styles/global.scss`) — reset, design tokens, mixins, and base `body` / `a` styles. Import this from layouts only.
+- **CSS Modules** (`*.module.scss`) — component styles for React. Astro scoped `<style>` does not pierce React islands, so islands should import a module.
+- **React** — UI lives in `src/components/`. Omit `client:*` for static HTML; add a directive only when a component needs hydration.
+
+Montserrat 700 is self-hosted via `@fontsource/montserrat`. Additional weights need a matching Fontsource import before using `@include font(...)`.
 
 ## Dependency updates (Dependabot)
 
