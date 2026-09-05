@@ -36,7 +36,7 @@ The site uses **Astro + React** with **restructured SCSS**:
 - **CSS Modules** (`*.module.scss`) — component styles for React. Astro scoped `<style>` does not pierce React islands, so islands should import a module.
 - **React** — UI lives in `src/components/`. Omit `client:*` for static HTML; add a directive only when a component needs hydration.
 
-Montserrat 700 is self-hosted via `@fontsource/montserrat`. Additional weights need a matching Fontsource import before using `@include font(...)`.
+Figtree 700 is self-hosted via `@fontsource/figtree`. Additional weights need a matching Fontsource import before using `@include font(...)`.
 
 ## Dependency updates (Dependabot)
 
