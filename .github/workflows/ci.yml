@@ -5,6 +5,9 @@ on:
     branches: [master]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -18,3 +21,12 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+      - name: Check
+        run: pnpm check
+
+      - name: Verify build assets
+        run: |
+          test -f dist/assets/pdfs/Cameron-Morgan_Portfolio.pdf
+          test -f dist/assets/pdfs/Cameron-Morgan_Resume.pdf
+          test -f dist/favicon.ico || test -f dist/favicon.svg
