@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: cammorgan
+    runtime: static
+    branch: master
+    buildCommand: pnpm install --frozen-lockfile && pnpm build
+    staticPublishPath: dist
+    envVars:
+      - key: NODE_VERSION
+        value: 22.18.0
+      - key: SKIP_INSTALL_DEPS
+        value: "true"
