@@ -30,13 +30,10 @@ The site deploys to [Render](https://render.com/) as a static site at [cammorgan
 
 ## Styling & UI stack
 
-The site uses **Astro + React** with **restructured SCSS**:
+The landing page uses **SCSS** (`src/styles/`). React and Tailwind were removed until a UI framework/CSS approach is chosen. To re-add later:
 
-- **Global SCSS** (`src/styles/global.scss`) — reset, design tokens, mixins, and base `body` / `a` styles. Import this from layouts only.
-- **CSS Modules** (`*.module.scss`) — component styles for React. Astro scoped `<style>` does not pierce React islands, so islands should import a module.
-- **React** — UI lives in `src/components/`. Omit `client:*` for static HTML; add a directive only when a component needs hydration.
-
-Figtree 700 (body) and 800 (h1) are self-hosted via `@fontsource/figtree`. Additional weights need a matching Fontsource import before using `@include font(...)`.
+- **React:** `pnpm add @astrojs/react react react-dom` and register the integration in `astro.config.mjs`
+- **Tailwind:** `pnpm add tailwindcss @tailwindcss/vite`, wire the Vite plugin, and import Tailwind in a global CSS file
 
 ## Dependency updates (Dependabot)
 
