@@ -11,7 +11,7 @@ Tool versions are pinned in three places so local dev and Render stay aligned:
 | Tool | Local (`mise.toml`) | Deploy (`.node-version` / `NODE_VERSION`) | Ecosystem (`package.json`) |
 |------|---------------------|---------------------------------------------|----------------------------|
 | Node | 22.18.0 | 22.18.0 | `>=22.12.0 <23.0.0` |
-| pnpm | 12.0.0 | (from `pnpm-lock.yaml`) | (from `mise.toml` / CI) |
+| pnpm | 12.3.4 | (from `pnpm-lock.yaml`) | (from `mise.toml` / CI) |
 
 This repo uses [mise](https://mise.en.dev/) for local Node and pnpm:
 
