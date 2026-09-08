@@ -20,3 +20,64 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 		</div>
 	</div>
 </BaseLayout>
+
+<style>
+	.main-container {
+		min-height: 100dvh;
+		text-align: center;
+	}
+
+	.top {
+		display: flex;
+		align-items: flex-end;
+		justify-content: center;
+		width: 100%;
+		min-height: 50dvh;
+		padding-block-end: 0.5rem;
+		background-color: var(--color-surface);
+		color: var(--color-on-surface);
+	}
+
+	h1 {
+		font-size: clamp(2rem, 8vw, 3rem);
+		line-height: 1.1;
+		text-wrap: balance;
+	}
+
+	.bottom {
+		margin-block: 1rem;
+	}
+
+	ul {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0.25rem 0.5rem;
+		padding: 0;
+		list-style: none;
+	}
+
+	a {
+		display: inline-block;
+		padding: 0.35rem 0.5rem;
+		color: var(--color-on-brand);
+		text-decoration: none;
+		transition: color 0.18s ease-in-out;
+	}
+
+	a:hover,
+	a:focus-visible {
+		color: var(--link-hover-color);
+	}
+
+	a:focus-visible {
+		outline: 2px solid var(--link-hover-color);
+		outline-offset: 2px;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		a {
+			transition: none;
+		}
+	}
+</style>
