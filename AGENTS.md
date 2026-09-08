@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Personal site for Cam Morgan: a single-page Astro 7 static site styled with SCSS. Keep changes small. Do not add a UI framework, CSS framework, or extra pages unless the user asks.
+Personal site for Cam Morgan: a single-page Astro 7 static site styled with CSS. Keep changes small. Do not add a UI framework, CSS framework, or extra pages unless the user asks.
 
 ## Setup
 
@@ -47,7 +47,7 @@ This repo is a personal site. Feature branches and agent PRs add noise. Pushes t
 |------|------|
 | `src/pages/index.astro` | Homepage markup and links |
 | `src/layouts/BaseLayout.astro` | Document shell, meta, fonts, canonical URL |
-| `src/styles/main.scss` | All styles (`@layer reset, tokens, base, layout`) |
+| `src/styles/main.css` | All styles (`@layer reset, tokens, base`) |
 | `public/` | Static files copied as-is (favicons, PDFs) |
 | `astro.config.mjs` | Astro config (`site` is `https://www.cammorgan.com`) |
 | `render.yaml` | Render static-site blueprint |
@@ -55,8 +55,8 @@ This repo is a personal site. Feature branches and agent PRs add noise. Pushes t
 
 ## Conventions
 
-- **Astro + HTML + SCSS only.** React, Tailwind, CSS Modules, and similar were removed on purpose. Do not re-add them unless the user explicitly asks.
-- Put new styles in `src/styles/main.scss` using the existing layers. Do not introduce a second styling system.
+- **Astro + HTML + CSS only.** React, Tailwind, CSS Modules, SCSS, and similar were removed on purpose. Do not re-add them unless the user explicitly asks.
+- Put new styles in `src/styles/main.css` using the existing layers. Do not introduce a second styling system.
 - Keep the homepage a simple landing page (name + nav links). Do not invent extra sections, analytics, or content.
 - Preserve `public/assets/pdfs/Cameron-Morgan_Portfolio.pdf` and `public/assets/pdfs/Cameron-Morgan_Resume.pdf`. CI fails if they are missing from `dist/`.
 - Do not commit secrets, `.env*`, `node_modules`, `dist`, or `.cursor`.
