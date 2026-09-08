@@ -30,7 +30,7 @@ The site deploys to [Render](https://render.com/) as a static site at [cammorgan
 
 ## Styling & UI stack
 
-The landing page uses **SCSS** (`src/styles/`). React and Tailwind were removed until a UI framework/CSS approach is chosen. To re-add later:
+Global styles live in `src/styles/main.css` (reset, tokens, body defaults). Page-specific styles are scoped in each page template (currently `src/pages/index.astro`). React and Tailwind were removed until a UI framework/CSS approach is chosen. To re-add later:
 
 - **React:** `pnpm add @astrojs/react react react-dom` and register the integration in `astro.config.mjs`
 - **Tailwind:** `pnpm add tailwindcss @tailwindcss/vite`, wire the Vite plugin, and import Tailwind in a global CSS file
