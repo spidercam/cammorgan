@@ -1,0 +1,48 @@
+@layer reset, tokens, base;
+
+@layer reset {
+	*,
+	*::before,
+	*::after {
+		box-sizing: border-box;
+	}
+
+	body,
+	h1,
+	h2,
+	h3,
+	h4,
+	p,
+	figure,
+	blockquote,
+	dl,
+	dd,
+	ul {
+		margin: 0;
+	}
+}
+
+@layer tokens {
+	:root {
+		color-scheme: dark;
+
+		--font-family: 'Montserrat', Helvetica, Arial, sans-serif;
+		--font-weight-bold: 700;
+
+		--color-brand: #0f5eb0;
+		--color-surface: #fff;
+		--color-on-brand: #fff;
+		--color-on-surface: var(--color-brand);
+		--link-hover-color: #9bf0d9;
+	}
+}
+
+@layer base {
+	body {
+		font-family: var(--font-family);
+		font-weight: var(--font-weight-bold);
+		background-color: var(--color-brand);
+		color: var(--color-on-brand);
+		line-height: 1.5;
+	}
+}
