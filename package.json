@@ -11,13 +11,17 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
+    "lint": "html-validate dist",
+    "verify:dist": "test -f dist/index.html && test -f dist/404.html && test -f dist/robots.txt && test -f dist/sitemap.xml && test -f dist/og-image.png && test -f dist/apple-touch-icon.png && test -f dist/favicon.svg && test -f dist/assets/pdfs/Cameron-Morgan_Portfolio.pdf && test -f dist/assets/pdfs/Cameron-Morgan_Resume.pdf",
+    "verify": "pnpm check && pnpm build && pnpm lint && pnpm verify:dist",
     "astro": "astro"
   },
   "dependencies": {
-    "astro": "^7.3.1"
+    "astro": "^7.3.5"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.6",
+    "@astrojs/check": "^0.9.10",
+    "html-validate": "^11.16.0",
     "typescript": "^5.9.3"
   }
 }
