@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Personal site for Cam Morgan: a single-page Astro 7 static site styled with CSS. Keep changes small. Do not add a UI framework, CSS framework, or extra pages unless the user asks.
+Personal site for Cam Morgan: a single-page Astro 7 static site styled with CSS, plus a 404 page. Keep changes small. Do not add a UI framework, CSS framework, or extra pages unless the user asks. The 404 page (`src/pages/404.astro`) is approved and is not an "extra page".
 
 ## Setup
 
@@ -15,18 +15,21 @@ pnpm install --frozen-lockfile
 - Always use **pnpm**. Never use npm, yarn, or bun.
 - Always install with `--frozen-lockfile`. Do not rewrite `pnpm-lock.yaml` unless you are intentionally changing dependencies.
 - `package.json` `packageManager` is `pnpm@12.3.4`. `engines.node` is `>=22.12.0 <23.0.0`.
-- CI uses `jdx/mise-action`, then the same install/build/check commands below.
+- CI uses `jdx/mise-action`, then the same install/check/build/lint commands below, plus a `lychee` link check. Actions are pinned to commit SHAs; keep the `# vX.Y.Z` comment when bumping.
 
 ## Commands
 
 ```bash
-pnpm dev       # Astro dev server
-pnpm build     # production build → dist/
-pnpm preview   # preview the production build
-pnpm check     # astro check (TypeScript / template diagnostics)
+pnpm dev          # Astro dev server
+pnpm build        # production build → dist/
+pnpm preview      # preview the production build
+pnpm check        # astro check (TypeScript / template diagnostics)
+pnpm lint         # html-validate on dist/ (run after build)
+pnpm verify:dist  # required files exist in dist/
+pnpm verify       # check + build + lint + verify:dist
 ```
 
-There is no unit test suite. Treat `pnpm check` and `pnpm build` as the required checks.
+There is no unit test suite. Treat `pnpm verify` as the required check.
 
 ## Git: commit only to master
 
@@ -45,19 +48,22 @@ This repo is a personal site. Feature branches and agent PRs add noise. Pushes t
 
 | Path | Role |
 |------|------|
-| `src/pages/index.astro` | Homepage markup and links |
-| `src/layouts/BaseLayout.astro` | Document shell, meta, fonts, canonical URL |
-| `src/styles/main.css` | All styles (`@layer reset, tokens, base`) |
-| `public/` | Static files copied as-is (favicons, PDFs) |
-| `astro.config.mjs` | Astro config (`site` is `https://www.cammorgan.com`) |
-| `render.yaml` | Render static-site blueprint |
+| `src/pages/index.astro` | Homepage markup, links, JSON-LD, and scoped page styles |
+| `src/pages/404.astro` | Not-found page (Render serves `dist/404.html` automatically) |
+| `src/layouts/BaseLayout.astro` | Document shell, meta/Open Graph tags, font, canonical URL |
+| `src/styles/main.css` | Global styles (`@layer reset, tokens, base, utilities`) |
+| `public/` | Static files copied as-is (favicons, OG image, PDFs, `robots.txt`, `sitemap.xml`) |
+| `astro.config.mjs` | Astro config: `site`, self-hosted Montserrat (`fonts`), hash-based CSP meta (`security.csp`) |
+| `render.yaml` | Render static-site blueprint, including security and cache headers |
 | `mise.toml` / `.node-version` | Pinned toolchain |
 
 ## Conventions
 
 - **Astro + HTML + CSS only.** React, Tailwind, CSS Modules, SCSS, and similar were removed on purpose. Do not re-add them unless the user explicitly asks.
-- Put new styles in `src/styles/main.css` using the existing layers. Do not introduce a second styling system.
+- Put global styles in `src/styles/main.css` using the existing layers. Page-specific styles go in a scoped `<style>` block in that page. Do not introduce a second styling system.
 - Keep the homepage a simple landing page (name + nav links). Do not invent extra sections, analytics, or content.
+- Load nothing from third-party origins. Fonts come from the Astro `fonts` config; the CSP (`astro.config.mjs` meta and `render.yaml` header) must stay strict, with no `'unsafe-inline'`.
+- If you add a public page, add it to `public/sitemap.xml`. If a PDF changes size noticeably, update its hint text in `src/pages/index.astro`.
 - Preserve `public/assets/pdfs/Cameron-Morgan_Portfolio.pdf` and `public/assets/pdfs/Cameron-Morgan_Resume.pdf`. CI fails if they are missing from `dist/`.
 - Do not commit secrets, `.env*`, `node_modules`, `dist`, or `.cursor`.
 - Prefer editing existing files over adding new ones.
@@ -80,6 +86,7 @@ After a Dependabot **pnpm** bump, sync `mise.toml`. After a **Node** bump in `.n
 Do not weaken `pnpm-workspace.yaml`:
 
 - no `minimumReleaseAge: 0`
+- no `minimumReleaseAgeExclude` (the cooldown applies to astro too)
 - no `dangerouslyAllowAllBuilds`
 - do not flip `allowBuilds` for `@parcel/watcher`, `esbuild`, or `sharp` to `true` without reviewing the package
 
@@ -87,9 +94,7 @@ Astro/Vite use prebuilt platform packages from the lockfile.
 
 ## Verify before you finish
 
-1. `pnpm check`
-2. `pnpm build`
-3. Confirm `dist/assets/pdfs/Cameron-Morgan_Portfolio.pdf` and `dist/assets/pdfs/Cameron-Morgan_Resume.pdf` exist.
-4. For UI, layout, or styling changes, exercise the homepage in a browser (desktop and a narrow viewport). A screenshot alone is not enough.
+1. `pnpm verify` (type check, build, HTML lint, and required files in `dist/`, including both PDFs, `404.html`, `robots.txt`, and `sitemap.xml`)
+2. For UI, layout, or styling changes, exercise the homepage in a browser (desktop and a narrow viewport). A screenshot alone is not enough.
 
 Do not deploy, change Render settings, or publish from the agent. A push to `master` deploys the static site automatically.
