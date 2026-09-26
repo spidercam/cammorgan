@@ -1,4 +1,4 @@
-@layer reset, tokens, base;
+@layer reset, tokens, base, utilities;
 
 @layer reset {
 	*,
@@ -24,9 +24,8 @@
 
 @layer tokens {
 	:root {
-		color-scheme: dark;
-
-		--font-family: 'Montserrat', Helvetica, Arial, sans-serif;
+		/* Set by the Astro fonts config; includes metric-matched fallbacks. */
+		--font-family: var(--font-montserrat);
 		--font-weight-bold: 700;
 
 		--color-brand: #0f5eb0;
@@ -44,5 +43,19 @@
 		background-color: var(--color-brand);
 		color: var(--color-on-brand);
 		line-height: 1.5;
+	}
+}
+
+@layer utilities {
+	.visually-hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: -1px;
+		padding: 0;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+		border: 0;
 	}
 }
