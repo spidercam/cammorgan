@@ -57,6 +57,12 @@ This repo is a personal site. Feature branches and agent PRs add noise. Pushes t
 | `render.yaml` | Render static-site blueprint, including security and cache headers |
 | `mise.toml` / `.node-version` | Pinned toolchain |
 
+## Working
+
+When a step doesn't need my input, keep going. Put status notes in the same message as your next action.
+
+Stop and ask only when you can't continue without me, or before anything destructive: deleting data, force-pushing, or changing anything outside this repository.
+
 ## Conventions
 
 - **Astro + HTML + CSS only.** React, Tailwind, CSS Modules, SCSS, and similar were removed on purpose. Do not re-add them unless the user explicitly asks.
