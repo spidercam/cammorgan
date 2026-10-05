@@ -1,0 +1,22 @@
+# Security headers match render.yaml, plus X-Content-Type-Options (Render sends this on every response).
+# Astro still emits the hash-based CSP <meta>. This header only adds directives a meta tag cannot set.
+# Do not add 'unsafe-inline'. Do not add HSTS includeSubDomains or preload.
+/*
+	Content-Security-Policy: frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+	Strict-Transport-Security: max-age=31536000
+	X-Frame-Options: DENY
+	Referrer-Policy: strict-origin-when-cross-origin
+	Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()
+	Cross-Origin-Opener-Policy: same-origin
+	X-Content-Type-Options: nosniff
+
+# Filenames under /assets are not hashed, so don't mark them immutable.
+/assets/*
+	Cache-Control: public, max-age=86400
+
+/_astro/*
+	Cache-Control: public, max-age=31536000, immutable
+
+# Keep the workers.dev hostname out of search indexes. Production hostnames are unaffected.
+https://:worker.:subdomain.workers.dev/*
+	X-Robots-Tag: noindex
