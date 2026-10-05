@@ -1,4 +1,4 @@
-# Still the live origin for www.cammorgan.com until that hostname is a Worker custom domain.
+# Still the live origin for www.cammorgan.com until the Worker route is serving it.
 # After https://www.cammorgan.com is served by the cammorgan Worker, delete the
 # cammorgan static site in the Render dashboard. Do not delete this file before then.
 services:
