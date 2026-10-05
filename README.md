@@ -24,13 +24,13 @@ pnpm install --frozen-lockfile
 
 ## Deploy
 
-The domain is not on the Worker yet. DNS for `cammorgan.com` already uses Cloudflare nameservers, and `https://cammorgan.com` returns `301` to `https://www.cammorgan.com/`. `www` is still the Render static site (`rndr-id` on responses), proxied by Cloudflare. Do not delete the Render service until `www` is served by the Worker.
+`https://www.cammorgan.com` is served by the `cammorgan` Worker. `https://cammorgan.com` still returns `301` to `https://www.cammorgan.com/`. DNS already uses Cloudflare nameservers. The Render static site is no longer the origin for `www`; delete that `cammorgan` service in the Render dashboard. `render.yaml` stays in the repo until that service is gone.
 
 [`wrangler.jsonc`](wrangler.jsonc) is the Workers static-assets config: build output `dist/`, `not_found_handling` `404-page` (serves `dist/404.html` with status 404), and a route for `www.cammorgan.com/*`. That route uses the existing proxied DNS record. A custom domain is not used, because Cloudflare rejects it while `cammorgan.com` still has externally managed DNS records (error 100117). `https://cammorgan.com` keeps its existing 301 to `www`. Response headers live in [`public/_headers`](public/_headers) (HSTS without `includeSubDomains` or `preload`, CSP `frame-ancestors` / `base-uri` / `form-action`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `X-Content-Type-Options`, and cache rules for `/assets/*` and `/_astro/*`). Each page also gets a hash-based Content Security Policy `<meta>` tag from Astro (`security.csp` in `astro.config.mjs`). The Montserrat font is self-hosted at build time, so the site loads nothing from third-party origins.
 
 Workers Builds (not Cloudflare Pages) should build with `pnpm install --frozen-lockfile && pnpm build` and deploy with `pnpm exec wrangler deploy`. Set build variables `PNPM_VERSION=12.3.4` and `SKIP_DEPENDENCY_INSTALL=true`. Node comes from `.node-version` (`22.18.0`). Production branch is `master`. The Worker name must stay `cammorgan`.
 
-[`render.yaml`](render.yaml) remains until cutover. `SKIP_INSTALL_DEPS` avoids Render's automatic pnpm install. Pushes to `master` still deploy that Render service. After the Worker serves `www.cammorgan.com`, delete the `cammorgan` static site in the Render dashboard.
+[`render.yaml`](render.yaml) remains until the Render service is deleted. `SKIP_INSTALL_DEPS` avoids Render's automatic pnpm install if that service is still building. Pushes to `master` deploy the Worker through Workers Builds.
 
 ## Styling & UI stack
 

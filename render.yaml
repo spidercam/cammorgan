@@ -1,6 +1,6 @@
-# Still the live origin for www.cammorgan.com until the Worker route is serving it.
-# After https://www.cammorgan.com is served by the cammorgan Worker, delete the
-# cammorgan static site in the Render dashboard. Do not delete this file before then.
+# www.cammorgan.com is served by the cammorgan Worker. This file is no longer the
+# live origin. Delete the cammorgan static site in the Render dashboard, then
+# remove this file.
 services:
   - type: web
     name: cammorgan
