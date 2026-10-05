@@ -42,7 +42,7 @@ There is no unit test suite. Treat `pnpm verify` as the required check.
 - Do not use GitHub to open, update, or merge a PR for agent work.
 - Dependabot may still open its own PRs. Leave those alone unless the user asks you to review or merge one.
 
-This repo is a personal site. Feature branches and agent PRs add noise. Pushes to `master` already trigger GitHub Actions and the Render deploy.
+This repo is a personal site. Feature branches and agent PRs add noise. Pushes to `master` already trigger GitHub Actions and the Render deploy. Workers Builds is not connected yet, so a push does not deploy the Worker.
 
 ## Project layout
 
@@ -54,7 +54,9 @@ This repo is a personal site. Feature branches and agent PRs add noise. Pushes t
 | `src/styles/main.css` | Global styles (`@layer reset, tokens, base, utilities`) |
 | `public/` | Static files copied as-is (favicons, OG image, PDFs, `robots.txt`, `sitemap.xml`) |
 | `astro.config.mjs` | Astro config: `site`, self-hosted Montserrat (`fonts`), hash-based CSP meta (`security.csp`) |
-| `render.yaml` | Render static-site blueprint, including security and cache headers |
+| `wrangler.jsonc` | Workers static-assets config (`dist/`, `404-page`, custom domains) |
+| `public/_headers` | Security and cache headers for the Worker (copied into `dist/`) |
+| `render.yaml` | Render blueprint, still the live `www` origin until the Worker serves the domain |
 | `mise.toml` / `.node-version` | Pinned toolchain |
 
 ## Working
@@ -68,7 +70,7 @@ Stop and ask only when you can't continue without me, or before anything destruc
 - **Astro + HTML + CSS only.** React, Tailwind, CSS Modules, SCSS, and similar were removed on purpose. Do not re-add them unless the user explicitly asks.
 - Put global styles in `src/styles/main.css` using the existing layers. Page-specific styles go in a scoped `<style>` block in that page. Do not introduce a second styling system.
 - Keep the homepage a simple landing page (name + nav links). Do not invent extra sections, analytics, or content.
-- Load nothing from third-party origins. Fonts come from the Astro `fonts` config; the CSP (`astro.config.mjs` meta and `render.yaml` header) must stay strict, with no `'unsafe-inline'`.
+- Load nothing from third-party origins. Fonts come from the Astro `fonts` config; the CSP (`astro.config.mjs` meta, `public/_headers`, and `render.yaml` until cutover) must stay strict, with no `'unsafe-inline'`.
 - If you add a public page, add it to `public/sitemap.xml`. If a PDF changes size noticeably, update its hint text in `src/pages/index.astro`.
 - Preserve `public/assets/pdfs/Cameron-Morgan_Portfolio.pdf` and `public/assets/pdfs/Cameron-Morgan_Resume.pdf`. CI fails if they are missing from `dist/`.
 - Do not commit secrets, `.env*`, `node_modules`, `dist`, or `.cursor`.
@@ -83,9 +85,9 @@ If you bump a tool, update every place it is pinned:
 | Node | `mise.toml`, `.node-version`, `package.json` `engines`, `render.yaml` `NODE_VERSION` |
 | pnpm | `mise.toml`, `package.json` `packageManager` |
 
-After a Dependabot **pnpm** bump, sync `mise.toml`. After a **Node** bump in `.node-version`, sync Render `NODE_VERSION`.
+After a Dependabot **pnpm** bump, sync `mise.toml`. After a **Node** bump in `.node-version`, sync Render `NODE_VERSION` until that service is removed. Workers Builds uses `.node-version` and needs build variable `PNPM_VERSION` kept at the pinned pnpm.
 
-`render.yaml` sets `SKIP_INSTALL_DEPS=true` because Render’s automatic pnpm install is incompatible with pnpm 12. Do not remove that flag. Dependencies install only via `pnpm install --frozen-lockfile && pnpm build`.
+`render.yaml` sets `SKIP_INSTALL_DEPS=true` because Render’s automatic pnpm install is incompatible with pnpm 12. Do not remove that flag. Dependencies install only via `pnpm install --frozen-lockfile && pnpm build`. Leave `render.yaml` in place until `www.cammorgan.com` is served by the Worker, then Cameron deletes the Render static site named `cammorgan`.
 
 ## Security
 
@@ -103,4 +105,4 @@ Astro/Vite use prebuilt platform packages from the lockfile.
 1. `pnpm verify` (type check, build, HTML lint, and required files in `dist/`, including both PDFs, `404.html`, `robots.txt`, and `sitemap.xml`)
 2. For UI, layout, or styling changes, exercise the homepage in a browser (desktop and a narrow viewport). A screenshot alone is not enough.
 
-Do not deploy, change Render settings, or publish from the agent. A push to `master` deploys the static site automatically.
+Do not change Render dashboard settings. A push to `master` still deploys the Render static site. The domain has not moved: `www` is Render behind Cloudflare, and the apex 301s to `www`.

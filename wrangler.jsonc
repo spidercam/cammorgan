@@ -1,0 +1,30 @@
+{
+  // Assets-only Worker for the Astro build. No Worker script, so no assets binding.
+  // compatibility_date is the day this Worker was added.
+  "name": "cammorgan",
+  "compatibility_date": "2026-10-05",
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.01
+    }
+  },
+  "assets": {
+    "directory": "./dist",
+    // Serve dist/404.html with status 404. Do not fall back to index.html.
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  },
+  // Live behavior (checked 2026-10-05): https://cammorgan.com 301s to https://www.cammorgan.com/.
+  // Both hostnames are production custom domains. Keep any existing apex→www redirect rule;
+  // do not add a second redirect in this repo.
+  "routes": [
+    { "pattern": "cammorgan.com", "custom_domain": true },
+    { "pattern": "www.cammorgan.com", "custom_domain": true }
+  ]
+}
