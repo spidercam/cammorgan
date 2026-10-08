@@ -54,7 +54,7 @@ This repo is a personal site. Feature branches and agent PRs add noise. Pushes t
 | `src/styles/main.css` | Global styles (`@layer reset, tokens, base, utilities`) |
 | `public/` | Static files copied as-is (favicons, OG image, PDFs, `robots.txt`, `sitemap.xml`) |
 | `astro.config.mjs` | Astro config: `site`, self-hosted Montserrat (`fonts`), hash-based CSP meta (`security.csp`) |
-| `wrangler.jsonc` | Workers static-assets config (`dist/`, `404-page`, `www` route) |
+| `wrangler.jsonc` | Workers static-assets config (`dist/`, `404-page`, `www` route, empty `previews` block for branch builds) |
 | `public/_headers` | Security and cache headers for the Worker (copied into `dist/`) |
 | `render.yaml` | Former Render blueprint. `www` is served by the Worker; delete the Render service, then this file |
 | `mise.toml` / `.node-version` | Pinned toolchain |
