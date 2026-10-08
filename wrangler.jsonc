@@ -29,5 +29,9 @@
       "pattern": "www.cammorgan.com/*",
       "zone_name": "cammorgan.com"
     }
-  ]
+  ],
+  // Non-production Workers Builds run `npx wrangler preview`, which errors
+  // without this block. Leave it empty: assets, compatibility, and the www
+  // route stay at the top level. Do not copy the production route in here.
+  "previews": {}
 }
