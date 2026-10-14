@@ -1,4 +1,4 @@
-# www.cammorgan.com is served by the cammorgan Worker. This file is no longer the
+# cammorgan.com is served by the cammorgan Worker. This file is no longer the
 # live origin. Delete the cammorgan static site in the Render dashboard, then
 # remove this file.
 services:

@@ -44,6 +44,6 @@ jobs:
             --no-progress
             --root-dir ${{ github.workspace }}/dist
             --accept '100..=103,200..=299,403,429,999'
-            --exclude '^https://www\.cammorgan\.com'
+            --exclude '^https://(www\.)?cammorgan\.com'
             'dist/**/*.html'
           jobSummary: false

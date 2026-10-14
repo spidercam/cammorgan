@@ -4,7 +4,7 @@ Personal site for Cam Morgan: a single-page Astro 7 static site styled with CSS,
 
 ## Setup
 
-Tool versions are pinned in `mise.toml` (Node 22.18.0, pnpm 12.3.4). Use those binaries, not a global or nvm Node.
+Tool versions are pinned in `mise.toml` (Node 22.18.0, pnpm 12.11.2). Use those binaries, not a global or nvm Node.
 
 ```bash
 # from the repo root
@@ -14,7 +14,7 @@ pnpm install --frozen-lockfile
 
 - Always use **pnpm**. Never use npm, yarn, or bun.
 - Always install with `--frozen-lockfile`. Do not rewrite `pnpm-lock.yaml` unless you are intentionally changing dependencies.
-- `package.json` `packageManager` is `pnpm@12.3.4`. `engines.node` is `>=22.12.0 <23.0.0`.
+- `package.json` `packageManager` is `pnpm@12.11.2`. `engines.node` is `>=22.12.0 <23.0.0`.
 - CI uses `jdx/mise-action`, then the same install/check/build/lint commands below, plus a `lychee` link check. Actions are pinned to commit SHAs; keep the `# vX.Y.Z` comment when bumping.
 
 ## Commands
@@ -54,9 +54,9 @@ This repo is a personal site. Feature branches and agent PRs add noise. Pushes t
 | `src/styles/main.css` | Global styles (`@layer reset, tokens, base, utilities`) |
 | `public/` | Static files copied as-is (favicons, OG image, PDFs, `robots.txt`, `sitemap.xml`) |
 | `astro.config.mjs` | Astro config: `site`, self-hosted Montserrat (`fonts`), hash-based CSP meta (`security.csp`) |
-| `wrangler.jsonc` | Workers static-assets config (`dist/`, `404-page`, `www` route, empty `previews` block for branch builds) |
+| `wrangler.jsonc` | Workers static-assets config (`dist/`, `404-page`, apex route, empty `previews` block for branch builds) |
 | `public/_headers` | Security and cache headers for the Worker (copied into `dist/`) |
-| `render.yaml` | Former Render blueprint. `www` is served by the Worker; delete the Render service, then this file |
+| `render.yaml` | Former Render blueprint. The apex is served by the Worker; delete the Render service, then this file |
 | `mise.toml` / `.node-version` | Pinned toolchain |
 
 ## Working
@@ -87,7 +87,7 @@ If you bump a tool, update every place it is pinned:
 
 After a Dependabot **pnpm** bump, sync `mise.toml`. After a **Node** bump in `.node-version`, sync Render `NODE_VERSION` until that service is removed. Workers Builds uses `.node-version` and needs build variable `PNPM_VERSION` kept at the pinned pnpm.
 
-`render.yaml` sets `SKIP_INSTALL_DEPS=true` because Render’s automatic pnpm install is incompatible with pnpm 12. Do not remove that flag while the file remains. Dependencies install only via `pnpm install --frozen-lockfile && pnpm build`. `www` is already served by the Worker. Cameron deletes the Render static site named `cammorgan`, then this file can go.
+`render.yaml` sets `SKIP_INSTALL_DEPS=true` because Render’s automatic pnpm install is incompatible with pnpm 12. Do not remove that flag while the file remains. Dependencies install only via `pnpm install --frozen-lockfile && pnpm build`. The apex is already served by the Worker. Cameron deletes the Render static site named `cammorgan`, then this file can go.
 
 ## Security
 
@@ -105,4 +105,4 @@ Astro/Vite use prebuilt platform packages from the lockfile.
 1. `pnpm verify` (type check, build, HTML lint, and required files in `dist/`, including both PDFs, `404.html`, `robots.txt`, and `sitemap.xml`)
 2. For UI, layout, or styling changes, exercise the homepage in a browser (desktop and a narrow viewport). A screenshot alone is not enough.
 
-Do not change Render dashboard settings from the agent. `www` is served by the Worker. The apex still 301s to `www`. Cameron deletes the Render static site named `cammorgan`.
+Do not change Render dashboard settings from the agent. The apex is served by the Worker. `www` still 301s to the apex. Cameron deletes the Render static site named `cammorgan`.
