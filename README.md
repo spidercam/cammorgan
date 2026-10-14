@@ -11,7 +11,7 @@ Tool versions are pinned so local dev, Workers Builds (`.node-version`), and Ren
 | Tool | Local (`mise.toml`) | Deploy (`.node-version` / `NODE_VERSION`) | Ecosystem (`package.json`) |
 |------|---------------------|---------------------------------------------|----------------------------|
 | Node | 22.18.0 | 22.18.0 | `>=22.12.0 <23.0.0` |
-| pnpm | 12.3.4 | (from `pnpm-lock.yaml`) | (from `mise.toml` / CI) |
+| pnpm | 12.11.2 | (from `pnpm-lock.yaml`) | (from `mise.toml` / CI) |
 
 This repo uses [mise](https://mise.en.dev/) for local Node and pnpm:
 
@@ -24,11 +24,11 @@ pnpm install --frozen-lockfile
 
 ## Deploy
 
-`https://www.cammorgan.com` is served by the `cammorgan` Worker. `https://cammorgan.com` still returns `301` to `https://www.cammorgan.com/`. DNS already uses Cloudflare nameservers. The Render static site is no longer the origin for `www`; delete that `cammorgan` service in the Render dashboard. `render.yaml` stays in the repo until that service is gone.
+`https://cammorgan.com` is served by the `cammorgan` Worker. `https://www.cammorgan.com` returns `301` to `https://cammorgan.com/`. DNS already uses Cloudflare nameservers. The Render static site is no longer the origin; delete that `cammorgan` service in the Render dashboard. `render.yaml` stays in the repo until that service is gone.
 
-[`wrangler.jsonc`](wrangler.jsonc) is the Workers static-assets config: build output `dist/`, `not_found_handling` `404-page` (serves `dist/404.html` with status 404), and a route for `www.cammorgan.com/*`. That route uses the existing proxied DNS record. A custom domain is not used, because Cloudflare rejects it while `cammorgan.com` still has externally managed DNS records (error 100117). `https://cammorgan.com` keeps its existing 301 to `www`. Response headers live in [`public/_headers`](public/_headers) (HSTS without `includeSubDomains` or `preload`, CSP `frame-ancestors` / `base-uri` / `form-action`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `X-Content-Type-Options`, and cache rules for `/assets/*` and `/_astro/*`). Each page also gets a hash-based Content Security Policy `<meta>` tag from Astro (`security.csp` in `astro.config.mjs`). The Montserrat font is self-hosted at build time, so the site loads nothing from third-party origins.
+[`wrangler.jsonc`](wrangler.jsonc) is the Workers static-assets config: build output `dist/`, `not_found_handling` `404-page` (serves `dist/404.html` with status 404), and a route for `cammorgan.com/*`. That route uses the existing proxied DNS record. A custom domain is not used, because Cloudflare rejects it while `cammorgan.com` still has externally managed DNS records (error 100117). `https://www.cammorgan.com` keeps its 301 to the apex. Response headers live in [`public/_headers`](public/_headers) (HSTS without `includeSubDomains` or `preload`, CSP `frame-ancestors` / `base-uri` / `form-action`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `X-Content-Type-Options`, and cache rules for `/assets/*` and `/_astro/*`). Each page also gets a hash-based Content Security Policy `<meta>` tag from Astro (`security.csp` in `astro.config.mjs`). The Montserrat font is self-hosted at build time, so the site loads nothing from third-party origins.
 
-Workers Builds (not Cloudflare Pages) should build with `pnpm install --frozen-lockfile && pnpm build` and deploy production (`master`) with `pnpm exec wrangler deploy`. Non-production branches run `npx wrangler preview`, so `wrangler.jsonc` keeps an empty `previews` block; the production route stays at the top level. Set build variables `PNPM_VERSION=12.3.4` and `SKIP_DEPENDENCY_INSTALL=true`. Node comes from `.node-version` (`22.18.0`). Production branch is `master`. The Worker name must stay `cammorgan`.
+Workers Builds (not Cloudflare Pages) should build with `pnpm install --frozen-lockfile && pnpm build` and deploy production (`master`) with `pnpm exec wrangler deploy`. Non-production branches run `npx wrangler preview`, so `wrangler.jsonc` keeps an empty `previews` block; the production route stays at the top level. Set build variables `PNPM_VERSION=12.11.2` and `SKIP_DEPENDENCY_INSTALL=true`. Node comes from `.node-version` (`22.18.0`). Production branch is `master`. The Worker name must stay `cammorgan`.
 
 [`render.yaml`](render.yaml) remains until the Render service is deleted. `SKIP_INSTALL_DEPS` avoids Render's automatic pnpm install if that service is still building. Pushes to `master` deploy the Worker through Workers Builds.
 

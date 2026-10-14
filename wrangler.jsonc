@@ -23,15 +23,15 @@
   // Route, not a custom domain. cammorgan.com and www.cammorgan.com already have
   // proxied DNS records, and custom domains fail with error 100117 until those
   // records are deleted. The route runs the Worker in front of the existing record.
-  // Apex stays the existing 301 to www (checked 2026-10-05). Do not add a second redirect.
+  // www 301s to the apex at Cloudflare (checked 2026-10-14). Do not add a second redirect.
   "routes": [
     {
-      "pattern": "www.cammorgan.com/*",
+      "pattern": "cammorgan.com/*",
       "zone_name": "cammorgan.com"
     }
   ],
   // Non-production Workers Builds run `npx wrangler preview`, which errors
-  // without this block. Leave it empty: assets, compatibility, and the www
+  // without this block. Leave it empty: assets, compatibility, and the apex
   // route stay at the top level. Do not copy the production route in here.
   "previews": {}
 }
