@@ -20,8 +20,7 @@ export default defineConfig({
     syntaxHighlight: false,
   },
   security: {
-    // frame-ancestors can't be set from a <meta> CSP; public/_headers sends it
-    // (render.yaml still does too, until the domain is served by the Worker).
+    // frame-ancestors can't be set from a <meta> CSP; public/_headers sends it.
     csp: {
       directives: [
         "default-src 'none'",

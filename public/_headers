@@ -1,4 +1,4 @@
-# Security headers match render.yaml, plus X-Content-Type-Options (Render sends this on every response).
+# Security headers for every response, including X-Content-Type-Options.
 # Astro still emits the hash-based CSP <meta>. This header only adds directives a meta tag cannot set.
 # Do not add 'unsafe-inline'. Do not add HSTS includeSubDomains or preload.
 /*
