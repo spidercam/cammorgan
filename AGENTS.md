@@ -4,7 +4,7 @@ Personal site for Cam Morgan: a single-page Astro 7 static site styled with CSS,
 
 ## Setup
 
-Tool versions are pinned in `mise.toml` (Node 22.18.0, pnpm 12.11.2). Use those binaries, not a global or nvm Node.
+Tool versions are pinned in `mise.toml` (Node 22.23.3, pnpm 12.11.2). Use those binaries, not a global or nvm Node.
 
 ```bash
 # from the repo root
@@ -14,7 +14,7 @@ pnpm install --frozen-lockfile
 
 - Always use **pnpm**. Never use npm, yarn, or bun.
 - Always install with `--frozen-lockfile`. Do not rewrite `pnpm-lock.yaml` unless you are intentionally changing dependencies.
-- `package.json` `packageManager` is `pnpm@12.11.2`. `engines.node` is `>=22.12.0 <23.0.0`.
+- `package.json` `packageManager` is `pnpm@12.11.2`. `engines.node` is `>=22.22.0 <23.0.0`.
 - CI uses `jdx/mise-action`, then the same install/check/build/lint commands below, plus a `lychee` link check. Actions are pinned to commit SHAs; keep the `# vX.Y.Z` comment when bumping.
 
 ## Commands

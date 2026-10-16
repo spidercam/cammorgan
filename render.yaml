@@ -10,7 +10,7 @@ services:
     staticPublishPath: dist
     envVars:
       - key: NODE_VERSION
-        value: 22.18.0
+        value: 22.23.3
       - key: SKIP_INSTALL_DEPS
         value: "true"
     headers:
