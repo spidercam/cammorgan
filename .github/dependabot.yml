@@ -14,7 +14,7 @@ updates:
     commit-message:
       prefix: deps
     cooldown:
-      default-days: 1
+      default-days: 3
     ignore:
       # Stay on TypeScript 5.x until @astrojs/check supports TypeScript 7.
       - dependency-name: typescript
