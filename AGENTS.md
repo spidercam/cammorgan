@@ -4,7 +4,7 @@ Personal site for Cam Morgan: a single-page Astro 7 static site styled with CSS,
 
 ## Setup
 
-Tool versions are pinned in `mise.toml` (Node 24, pnpm 12.14.0). Use those binaries, not a global or nvm Node.
+Tool versions are pinned in `mise.toml` (Node 26, pnpm 12.14.0). Use those binaries, not a global or nvm Node.
 
 ```bash
 # from the repo root
@@ -84,7 +84,7 @@ If you bump a tool, update every place it is pinned:
 | Node | `mise.toml`, `.node-version`, `package.json` `engines` |
 | pnpm | `mise.toml`, `package.json` `packageManager` |
 
-After a Dependabot **pnpm** bump, sync `mise.toml`. Workers Builds reads `.node-version` (`24`) and selects pnpm from `package.json` `packageManager`. If a `PNPM_VERSION` build variable is set, keep it at the pinned pnpm (`12.14.0`). Dependencies install only via `pnpm install --frozen-lockfile && pnpm build`. The apex is served by the Worker. Cameron deletes the leftover Render static site named `cammorgan` if it is still in the dashboard.
+After a Dependabot **pnpm** bump, sync `mise.toml`. Workers Builds reads `.node-version` (`26`) and selects pnpm from `package.json` `packageManager`. If a `PNPM_VERSION` build variable is set, keep it at the pinned pnpm (`12.14.0`). Dependencies install only via `pnpm install --frozen-lockfile && pnpm build`. The apex is served by the Worker. Cameron deletes the leftover Render static site named `cammorgan` if it is still in the dashboard.
 
 ## Security
 
