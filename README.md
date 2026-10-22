@@ -11,7 +11,7 @@ Tool versions are pinned so local dev and Workers Builds (`.node-version`) stay 
 | Tool | Local (`mise.toml`) | Deploy (`.node-version`) | Ecosystem (`package.json`) |
 |------|---------------------|--------------------------|----------------------------|
 | Node | 26 | 26 | `>=22.22.0` |
-| pnpm | 12.14.0 | (`package.json` `packageManager`) | `pnpm@12.14.0` |
+| pnpm | 12 (major float) | (`package.json` `packageManager`) | `pnpm@12.15.0` |
 
 This repo uses [mise](https://mise.en.dev/) for local Node and pnpm:
 
@@ -20,7 +20,7 @@ mise install
 pnpm install --frozen-lockfile
 ```
 
-`mise` manages which binaries you use in this directory. `package.json` and `.node-version` are the ecosystem-facing sources of truth for Node compatibility and deployment. pnpm is pinned in `mise.toml` (and used by CI via `mise-action`); the lockfile stays a single YAML document so GitHub Dependabot can update it.
+`mise` manages which binaries you use in this directory. `.node-version` is the Node version for local dev, Workers Builds, and CI (`mise-action` reads `mise.toml`, which floats the same Node major). The exact pnpm version is `package.json` `packageManager`; `mise.toml` floats pnpm major 12. The lockfile stays a single YAML document so GitHub Dependabot can update it.
 
 ## Deploy
 
@@ -28,7 +28,7 @@ pnpm install --frozen-lockfile
 
 [`wrangler.jsonc`](wrangler.jsonc) is the Workers static-assets config: build output `dist/`, `not_found_handling` `404-page` (serves `dist/404.html` with status 404), and a route for `cammorgan.com/*`. That route uses the existing proxied DNS record. A custom domain is not used, because Cloudflare rejects it while `cammorgan.com` still has externally managed DNS records (error 100117). `https://www.cammorgan.com` keeps its 301 to the apex. Response headers live in [`public/_headers`](public/_headers) (HSTS without `includeSubDomains` or `preload`, CSP `frame-ancestors` / `base-uri` / `form-action`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `X-Content-Type-Options`, and cache rules for `/assets/*` and `/_astro/*`). Each page also gets a hash-based Content Security Policy `<meta>` tag from Astro (`security.csp` in `astro.config.mjs`). The Montserrat font is self-hosted at build time, so the site loads nothing from third-party origins.
 
-Workers Builds (not Cloudflare Pages) should build with `pnpm install --frozen-lockfile && pnpm build` and deploy production (`master`) with `pnpm exec wrangler deploy`. Non-production branches run `npx wrangler preview`, so `wrangler.jsonc` keeps an empty `previews` block; the production route stays at the top level. Node comes from `.node-version` (`26`). pnpm comes from `package.json` `packageManager` (`pnpm@12.14.0`). If a `PNPM_VERSION` build variable is set, keep it at `12.14.0`. Also set `SKIP_DEPENDENCY_INSTALL=true`. Production branch is `master`. The Worker name must stay `cammorgan`. Pushes to `master` deploy the Worker through Workers Builds.
+Workers Builds (not Cloudflare Pages) should build with `pnpm install --frozen-lockfile && pnpm build` and deploy production (`master`) with `pnpm exec wrangler deploy`. Non-production branches run `npx wrangler preview`, so `wrangler.jsonc` keeps an empty `previews` block; the production route stays at the top level. Node comes from `.node-version` (`26`). pnpm comes from `package.json` `packageManager` (`pnpm@12.15.0`). If a `PNPM_VERSION` build variable is set, keep it at `12.15.0`. Also set `SKIP_DEPENDENCY_INSTALL=true`. Production branch is `master`. The Worker name must stay `cammorgan`. Pushes to `master` deploy the Worker through Workers Builds.
 
 ## Styling & UI stack
 
@@ -41,11 +41,11 @@ Global styles live in `src/styles/main.css` (reset, tokens, body defaults, utili
 
 [Dependabot](https://docs.github.com/en/code-security/dependabot) opens weekly PRs on GitHub (`.github/dependabot.yml`). Related packages are grouped so Astro stays in sync. TypeScript major updates are ignored until `@astrojs/check` supports TypeScript 7. GitHub Actions are pinned to commit SHAs, which Dependabot keeps updated.
 
-Pull requests run the CI workflow (`.github/workflows/ci.yml`) before merge: type check, build, HTML lint (`html-validate`), required-file check, and a link check (`lychee`). After merging a **pnpm** bump, sync the version in `mise.toml`. Workers Builds reads `.node-version` directly.
+Pull requests run the CI workflow (`.github/workflows/ci.yml`) before merge: type check, build, HTML lint (`html-validate`), required-file check, and a link check (`lychee`). After merging a **pnpm** bump, keep `mise.toml` on the major float and the exact version in `package.json` `packageManager`. Workers Builds reads `.node-version` directly. Dependabot waits 3 days before opening npm updates.
 
 ## Package security (pnpm)
 
-Install scripts for native tooling (`esbuild`, `sharp`, `@parcel/watcher`) are blocked in `pnpm-workspace.yaml` (`allowBuilds: false`). Astro/Vite use prebuilt platform packages from the lockfile instead. pnpm's default release-age cooldown (~24h) applies to every package, including Astro. Do not weaken that file with `minimumReleaseAge: 0`, `minimumReleaseAgeExclude`, `dangerouslyAllowAllBuilds`, or flipping those `allowBuilds` entries to `true` without reviewing the dependency.
+Install scripts for native tooling (`esbuild`, `sharp`, `@parcel/watcher`, `workerd`) are blocked in `pnpm-workspace.yaml` (`allowBuilds: false`). Astro/Vite use prebuilt platform packages from the lockfile instead. `minimumReleaseAge` is explicitly `1440` minutes (24 hours) and is strict because it is set in config; that applies to every package, including Astro. Do not set `minimumReleaseAge: 0` or `dangerouslyAllowAllBuilds`, and do not leave a `minimumReleaseAgeExclude` entry in place (a temporary exclude is only for an emergency patch). Do not flip those `allowBuilds` entries to `true` without reviewing the dependency.
 
 ## Commands
 

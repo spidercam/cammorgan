@@ -4,7 +4,7 @@ Personal site for Cam Morgan: a single-page Astro 7 static site styled with CSS,
 
 ## Setup
 
-Tool versions are pinned in `mise.toml` (Node 26, pnpm 12.14.0). Use those binaries, not a global or nvm Node.
+Tool versions are pinned in `mise.toml` (Node 26, pnpm major 12). The exact pnpm version is `package.json` `packageManager` (`pnpm@12.15.0`). Use those binaries, not a global or nvm Node.
 
 ```bash
 # from the repo root
@@ -14,7 +14,7 @@ pnpm install --frozen-lockfile
 
 - Always use **pnpm**. Never use npm, yarn, or bun.
 - Always install with `--frozen-lockfile`. Do not rewrite `pnpm-lock.yaml` unless you are intentionally changing dependencies.
-- `package.json` `packageManager` is `pnpm@12.14.0`. `engines.node` is `>=22.22.0`.
+- `package.json` `packageManager` is `pnpm@12.15.0` (exact version, no integrity hash). `mise.toml` floats `pnpm` on major `12`. `engines.node` is `>=22.22.0`. Node comes from `.node-version` only.
 - CI uses `jdx/mise-action`, then the same install/check/build/lint commands below, plus a `lychee` link check. Actions are pinned to commit SHAs; keep the `# vX.Y.Z` comment when bumping.
 
 ## Commands
@@ -82,18 +82,18 @@ If you bump a tool, update every place it is pinned:
 | Tool | Files |
 |------|--------|
 | Node | `mise.toml`, `.node-version`, `package.json` `engines` |
-| pnpm | `mise.toml`, `package.json` `packageManager` |
+| pnpm | `package.json` `packageManager` (exact). `mise.toml` floats major `12`. |
 
-After a Dependabot **pnpm** bump, sync `mise.toml`. Workers Builds reads `.node-version` (`26`) and selects pnpm from `package.json` `packageManager`. If a `PNPM_VERSION` build variable is set, keep it at the pinned pnpm (`12.14.0`). Dependencies install only via `pnpm install --frozen-lockfile && pnpm build`. The apex is served by the Worker. Cameron deletes the leftover Render static site named `cammorgan` if it is still in the dashboard.
+After a Dependabot **pnpm** bump, leave `mise.toml` on the major float. Workers Builds reads `.node-version` (`26`) and selects pnpm from `package.json` `packageManager`. If a `PNPM_VERSION` build variable is set, keep it at the pinned pnpm (`12.15.0`). Dependencies install only via `pnpm install --frozen-lockfile && pnpm build`. The apex is served by the Worker. Cameron deletes the leftover Render static site named `cammorgan` if it is still in the dashboard.
 
 ## Security
 
 Do not weaken `pnpm-workspace.yaml`:
 
-- no `minimumReleaseAge: 0`
-- no `minimumReleaseAgeExclude` (the cooldown applies to astro too)
+- `minimumReleaseAge` stays `1440` (24 hours, strict because it is set explicitly). Do not set it to `0`.
+- no permanent `minimumReleaseAgeExclude` (the cooldown applies to astro too). A temporary exclude is only for an emergency patch, and it comes back out.
 - no `dangerouslyAllowAllBuilds`
-- do not flip `allowBuilds` for `@parcel/watcher`, `esbuild`, or `sharp` to `true` without reviewing the package
+- do not flip `allowBuilds` for `@parcel/watcher`, `esbuild`, `sharp`, or `workerd` to `true` without reviewing the package
 
 Astro/Vite use prebuilt platform packages from the lockfile.
 
