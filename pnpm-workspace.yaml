@@ -1,8 +1,10 @@
-# pnpm supply-chain defaults (pnpm 12): minimumReleaseAge stays at default (~24h)
-# for every package, including astro. Do not add minimumReleaseAge: 0,
-# minimumReleaseAgeExclude, dangerouslyAllowAllBuilds, or set allowBuilds
-# entries below to true unless you trust the package and need its install script.
+# 1440 minutes (24h). An explicit minimumReleaseAge is strict: pnpm fails
+# resolution instead of installing a newer version (the built-in 1440 default
+# is non-strict). Temporary escape hatch for an emergency patch: add that
+# package under minimumReleaseAgeExclude, then remove it. No permanent excludes.
+minimumReleaseAge: 1440
 
+# Native install scripts are denied. Astro and Vite use prebuilt packages.
 allowBuilds:
   '@parcel/watcher': false
   esbuild: false
