@@ -4,6 +4,12 @@
 # package under minimumReleaseAgeExclude, then remove it. No permanent excludes.
 minimumReleaseAge: 1440
 
+# miniflare (wrangler) depends on undici 7.29.1 exactly, which is missing the
+# 7.30.1 fixes for GHSA-xjj6-f33q-929c, GHSA-4qv8-2p9j-2685, and
+# GHSA-f72v-6w45-q472. Scope this to undici 7 so undici 8 is unchanged.
+overrides:
+  "undici@7": "^7.30.1"
+
 # Native install scripts are denied. Astro and Vite use prebuilt packages.
 allowBuilds:
   '@parcel/watcher': false
