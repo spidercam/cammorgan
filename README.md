@@ -41,7 +41,7 @@ Global styles live in `src/styles/main.css` (reset, tokens, body defaults, utili
 
 [Dependabot](https://docs.github.com/en/code-security/dependabot) opens weekly PRs on GitHub (`.github/dependabot.yml`). Related packages are grouped so Astro stays in sync. TypeScript major updates are ignored until `@astrojs/check` supports TypeScript 7. GitHub Actions are pinned to commit SHAs, which Dependabot keeps updated.
 
-Pull requests run the CI workflow (`.github/workflows/ci.yml`) before merge: type check, build, HTML lint (`html-validate`), required-file check, and a link check (`lychee`). After merging a **pnpm** bump, keep `mise.toml` on the major float and the exact version in `package.json` `packageManager`. Workers Builds reads `.node-version` directly. Dependabot waits 3 days before opening npm updates.
+Pull requests run the CI workflow (`.github/workflows/ci.yml`) before merge: type check, build, HTML lint (`html-validate`), required-file check, and a link check (`lychee`). The same build also runs on pushes to `master`, on `workflow_dispatch`, and every Monday at 04:00 UTC, so a floating Node 26 or pnpm 12 update still gets a build in a week with no commits. Those three events also run `scripts/check-domains.sh`: on a push it waits for the Workers Builds check, then requires `https://cammorgan.com` and `https://www.cammorgan.com` to answer `200` or a `301`/`308` that lands on `200` (retrying so a slow deploy does not fail the job). After merging a **pnpm** bump, keep `mise.toml` on the major float and the exact version in `package.json` `packageManager`. Workers Builds reads `.node-version` directly. Dependabot waits 3 days before opening npm updates.
 
 ## Package security (pnpm)
 
