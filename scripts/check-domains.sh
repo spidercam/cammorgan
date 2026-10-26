@@ -13,9 +13,11 @@
 #
 # Set WAIT_FOR_WORKERS_BUILD=1 on push. Workers Builds runs outside GitHub
 # Actions; this polls the "Workers Builds: cammorgan" check for GITHUB_SHA
-# before probing so a green result is not the previous deployment. The probe
-# then retries. An outage that recovers inside that window does not fail the
-# job. One that is still going when the attempts run out does.
+# before probing so a green result is not the previous deployment. The wait
+# defaults to 45 minutes because a queued build can sit much longer than the
+# usual minute. The probe then retries. An outage that recovers inside that
+# window does not fail the job. One that is still going when the attempts
+# run out does.
 
 set -euo pipefail
 
@@ -27,7 +29,7 @@ CHECK_CONSECUTIVE="${CHECK_CONSECUTIVE:-2}"
 CHECK_ALLOW_HOSTS="${CHECK_ALLOW_HOSTS:-cammorgan.com,www.cammorgan.com}"
 CHECK_ALLOW_HTTP="${CHECK_ALLOW_HTTP:-0}"
 WAIT_FOR_WORKERS_BUILD="${WAIT_FOR_WORKERS_BUILD:-0}"
-WAIT_TIMEOUT_SECONDS="${WAIT_TIMEOUT_SECONDS:-900}"
+WAIT_TIMEOUT_SECONDS="${WAIT_TIMEOUT_SECONDS:-2700}"
 WAIT_INTERVAL="${WAIT_INTERVAL:-20}"
 WORKERS_BUILD_CHECK_NAME="${WORKERS_BUILD_CHECK_NAME:-Workers Builds: cammorgan}"
 CURL_MAX_TIME="${CURL_MAX_TIME:-15}"
