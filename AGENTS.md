@@ -15,7 +15,7 @@ pnpm install --frozen-lockfile
 - Always use **pnpm**. Never use npm, yarn, or bun.
 - Always install with `--frozen-lockfile`. Do not rewrite `pnpm-lock.yaml` unless you are intentionally changing dependencies.
 - `package.json` `packageManager` is `pnpm@12.15.0` (exact version, no integrity hash). `mise.toml` floats `pnpm` on major `12`. `engines.node` is `>=22.22.0`. Node comes from `.node-version` only.
-- CI uses `jdx/mise-action`, then the same install/check/build/lint commands below, plus a `lychee` link check. Actions are pinned to commit SHAs; keep the `# vX.Y.Z` comment when bumping.
+- CI uses `jdx/mise-action`, then the same install/check/build/lint commands below, plus a `lychee` link check. Actions are pinned to commit SHAs; keep the `# vX.Y.Z` comment when bumping. The workflow also runs on `workflow_dispatch` and Mondays at 04:00 UTC. Pushes to `master`, that schedule, and manual runs probe `cammorgan.com` and `www.cammorgan.com` (`scripts/check-domains.sh`) after the Workers Builds deploy.
 
 ## Commands
 

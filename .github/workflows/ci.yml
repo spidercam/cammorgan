@@ -4,6 +4,12 @@ on:
   push:
     branches: [master]
   pull_request:
+  workflow_dispatch:
+  schedule:
+    # Monday 04:00 UTC (Sunday evening Pacific).
+    # On a public repository, GitHub disables scheduled workflows after 60 days
+    # without repository activity. A scheduled run does not count as that activity.
+    - cron: "0 4 * * 1"
 
 permissions:
   contents: read
@@ -49,3 +55,31 @@ jobs:
             --exclude '^https://(www\.)?cammorgan\.com'
             'dist/**/*.html'
           jobSummary: false
+
+  # Production hostnames only. Pull requests do not deploy.
+  # checks: read is this job's override of the workflow token, used to see when
+  # Workers Builds finishes. The probe itself is unauthenticated HTTPS.
+  domain-check:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      checks: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check cammorgan.com and www.cammorgan.com
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          CHECK_ATTEMPTS: "30"
+          CHECK_INTERVAL: "20"
+          CHECK_CONSECUTIVE: "2"
+        run: |
+          if [ "$EVENT_NAME" = "push" ]; then
+            export WAIT_FOR_WORKERS_BUILD=1
+          fi
+          bash scripts/check-domains.sh
