@@ -24,6 +24,6 @@
     "@astrojs/check": "^0.9.11",
     "html-validate": "^11.16.4",
     "typescript": "^5.9.3",
-    "wrangler": "^4.151.2"
+    "wrangler": "^4.152.0"
   }
 }
