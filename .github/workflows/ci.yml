@@ -62,7 +62,7 @@ jobs:
   domain-check:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     permissions:
       contents: read
       checks: read
@@ -78,6 +78,7 @@ jobs:
           CHECK_ATTEMPTS: "30"
           CHECK_INTERVAL: "20"
           CHECK_CONSECUTIVE: "2"
+          WAIT_TIMEOUT_SECONDS: "2700"
         run: |
           if [ "$EVENT_NAME" = "push" ]; then
             export WAIT_FOR_WORKERS_BUILD=1
