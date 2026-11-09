@@ -8,10 +8,10 @@ This is the personal website of Cam Morgan. Built using [Astro](https://astro.bu
 
 Tool versions are pinned so local dev and Workers Builds (`.node-version`) stay aligned:
 
-| Tool | Local (`mise.toml`) | Deploy (`.node-version`) | Ecosystem (`package.json`) |
-|------|---------------------|--------------------------|----------------------------|
-| Node | 26 | 26 | `>=22.22.0` |
-| pnpm | 12 (major float) | (`package.json` `packageManager`) | `pnpm@12.16.1` |
+| Tool | Local (`mise.toml` / `mise.lock`) | Deploy (`.node-version`) | Ecosystem (`package.json`) |
+|------|-----------------------------------|--------------------------|----------------------------|
+| Node | 26, resolved in `mise.lock` | 26 | `>=22.22.0` |
+| pnpm | 12 (major float), resolved in `mise.lock` | (`package.json` `packageManager`) | `pnpm@12.16.1` |
 
 This repo uses [mise](https://mise.en.dev/) for local Node and pnpm:
 
@@ -20,7 +20,7 @@ mise install
 pnpm install --frozen-lockfile
 ```
 
-`mise` manages which binaries you use in this directory. `.node-version` is the Node version for local dev, Workers Builds, and CI (`mise-action` reads `mise.toml`, which floats the same Node major). The exact pnpm version is `package.json` `packageManager`; `mise.toml` floats pnpm major 12. The lockfile stays a single YAML document so GitHub Dependabot can update it.
+`mise` manages which binaries you use in this directory. `mise.toml` requests Node 26 and pnpm 12, with `lockfile = true`. `mise.lock` records the resolved versions plus per-platform URLs and checksums. CI installs them with `mise install --locked`. `.node-version` is the Node major for Workers Builds. The exact pnpm version for dependency installs is `package.json` `packageManager`; `mise.toml` keeps the major float. The pnpm lockfile stays a single YAML document so GitHub Dependabot can update it.
 
 ## Deploy
 
@@ -41,7 +41,7 @@ Global styles live in `src/styles/main.css` (reset, tokens, body defaults, utili
 
 [Dependabot](https://docs.github.com/en/code-security/dependabot) opens weekly PRs on GitHub (`.github/dependabot.yml`). Related packages are grouped so Astro stays in sync. TypeScript major updates are ignored until `@astrojs/check` supports TypeScript 7. GitHub Actions are pinned to commit SHAs, which Dependabot keeps updated.
 
-Pull requests run the CI workflow (`.github/workflows/ci.yml`) before merge: type check, build, HTML lint (`html-validate`), required-file check, and a link check (`lychee`). The same build also runs on pushes to `master`, on `workflow_dispatch`, and every Monday at 04:00 UTC, so a floating Node 26 or pnpm 12 update still gets a build in a week with no commits. Those three events also run `scripts/check-domains.sh`: on a push it waits for the Workers Builds check, then requires `https://cammorgan.com` and `https://www.cammorgan.com` to answer `200` or a `301`/`308` that lands on `200` (retrying so a slow deploy does not fail the job). After merging a **pnpm** bump, keep `mise.toml` on the major float and the exact version in `package.json` `packageManager`. Workers Builds reads `.node-version` directly. Dependabot waits 3 days before opening npm updates.
+Pull requests run the CI workflow (`.github/workflows/ci.yml`) before merge: type check, build, HTML lint (`html-validate`), required-file check, and a link check (`lychee`). The same build also runs on pushes to `master`, on `workflow_dispatch`, and every Monday at 04:00 UTC, so a floating Node 26 or pnpm 12 update still gets a build in a week with no commits. Those three events also run `scripts/check-domains.sh`: on a push it waits for the Workers Builds check, then requires `https://cammorgan.com` and `https://www.cammorgan.com` to answer `200` or a `301`/`308` that lands on `200` (retrying so a slow deploy does not fail the job). After merging a **pnpm** bump, keep `mise.toml` on the major float, keep `mise.lock` unless you are bumping the resolved toolchain (`mise lock --bump`), and keep the exact version in `package.json` `packageManager`. Workers Builds reads `.node-version` directly. Dependabot waits 3 days before opening npm updates.
 
 ## Package security (pnpm)
 
