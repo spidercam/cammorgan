@@ -1,3 +1,9 @@
+# 2026.10.13 ignores [settings] from an untrusted project config.
+min_version = "2026.10.17"
+
 [tools]
 node = "26"
 pnpm = "12"
+
+[settings]
+lockfile = true
