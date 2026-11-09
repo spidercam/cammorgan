@@ -1,5 +1,6 @@
 # 2026.10.13 ignores [settings] from an untrusted project config.
-min_version = "2026.10.17"
+# Lockfile format 4 needs mise 2026.11.1 or newer.
+min_version = "2026.11.1"
 
 [tools]
 node = "26"
