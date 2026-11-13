@@ -1,15 +1,27 @@
 #!/usr/bin/env bash
 # Probe the production hostnames after Cloudflare Workers Builds deploys.
 #
-# Each URL must return 200, or a 301/308 that stays on the allowed hosts and
-# ends in 200. Any other status fails the attempt.
+# https://www.cammorgan.com/ and http://cammorgan.com/ must 301 or 308 to
+# https://cammorgan.com/. http://www.cammorgan.com/ must 301 or 308 to
+# https://www.cammorgan.com/ (that host then redirects to the apex).
+#
+# Each HTML URL must return 200, or a 301/308 that stays on the allowed hosts
+# and ends in 200. A 200 must carry the Worker security headers: nosniff,
+# X-Frame-Options: DENY, and Strict-Transport-Security max-age=31536000.
+# Any other status fails the attempt.
 #
 # HTML from datacenter IPs is often a Cloudflare bot challenge (403 with
 # cf-mitigated: challenge) even while the Worker is healthy. That response is
 # not a 200, so it does not pass on its own. The same hostname must then serve
-# /robots.txt or /favicon.svg with 200 or a 301/308 that lands on 200. Those
-# are Worker assets (cache-control: must-revalidate). A dropped route fails
-# here. A 403 without the challenge header does not take this path.
+# /robots.txt or /favicon.svg with 200 or a 301/308 that lands on 200, and
+# that response must carry the Worker headers. A dropped route fails here.
+# A 403 without the challenge header does not take this path.
+#
+# https://cammorgan.com/assets/pdfs/does-not-exist.pdf must return 404 with
+# the not-found page and the Worker headers. An HTML path is not used for
+# this: a datacenter request for one is challenged before the Worker answers.
+# Both portfolio and resume PDFs must return 200 application/pdf with the
+# Worker headers.
 #
 # Set WAIT_FOR_WORKERS_BUILD=1 on push. Workers Builds runs outside GitHub
 # Actions; this polls the "Workers Builds: cammorgan" check for GITHUB_SHA
@@ -61,6 +73,53 @@ py_join() {
 
 py_scheme() {
 	python3 -c 'import sys; from urllib.parse import urlparse; print(urlparse(sys.argv[1]).scheme)' "$1"
+}
+
+# kind is "apex" (https://cammorgan.com/) or "https-www".
+redirect_target_ok() {
+	python3 -c 'import sys; from urllib.parse import urlparse
+url, kind = sys.argv[1], sys.argv[2]
+u = urlparse(url)
+path = u.path or "/"
+host = (u.hostname or "").lower()
+ok = (
+    u.scheme == "https"
+    and path in ("/", "")
+    and not u.query
+    and not u.fragment
+    and ((kind == "apex" and host == "cammorgan.com") or (kind == "https-www" and host == "www.cammorgan.com"))
+)
+sys.exit(0 if ok else 1)' "$1" "$2"
+}
+
+header_has() {
+	local file="$1"
+	local name="$2"
+	local expected_lc="$3"
+	local value
+	local value_lc
+
+	value=$(header_value "$file" "$name" || true)
+	value_lc=$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]')
+	[[ "$value_lc" == *"$expected_lc"* ]]
+}
+
+require_worker_headers() {
+	local hdr="$1"
+	local label="$2"
+
+	if ! header_has "$hdr" "x-content-type-options" "nosniff"; then
+		echo "fail ${label} (missing X-Content-Type-Options: nosniff)" >&2
+		return 1
+	fi
+	if ! header_has "$hdr" "x-frame-options" "deny"; then
+		echo "fail ${label} (missing X-Frame-Options: DENY)" >&2
+		return 1
+	fi
+	if ! header_has "$hdr" "strict-transport-security" "max-age=31536000"; then
+		echo "fail ${label} (missing Strict-Transport-Security max-age=31536000)" >&2
+		return 1
+	fi
 }
 
 header_value() {
@@ -163,6 +222,7 @@ follow_chain() {
 			return 0
 		fi
 		if [[ "$code" == "200" ]]; then
+			cp "${prefix}.hdr" "${tmpdir}/last.hdr"
 			printf '%s' "ok" >"$status_file"
 			printf '%s' "$desc" >"$desc_file"
 			return 0
@@ -221,6 +281,7 @@ check_one() {
 	result=$(cat "$status_file")
 	desc=$(cat "$desc_file")
 	if [[ "$result" == "ok" ]]; then
+		require_worker_headers "${tmpdir}/last.hdr" "$desc" || return 1
 		echo "ok ${desc}"
 		return 0
 	fi
@@ -231,10 +292,13 @@ check_one() {
 			aresult=$(cat "$asset_status")
 			adesc=$(cat "$asset_desc")
 			if [[ "$aresult" == "ok" ]]; then
-				echo "ok ${desc}; asset ${adesc}"
-				return 0
+				if require_worker_headers "${tmpdir}/last.hdr" "$adesc"; then
+					echo "ok ${desc}; asset ${adesc}"
+					return 0
+				fi
+			else
+				echo "asset not accepted: ${adesc}" >&2
 			fi
-			echo "asset not accepted: ${adesc}" >&2
 		done
 		echo "fail ${desc}; static assets were not 200 or a 301/308 to 200" >&2
 		return 1
@@ -243,15 +307,114 @@ check_one() {
 	return 1
 }
 
+# First hop only. kind is "apex" or "https-www".
+assert_redirect() {
+	local url="$1"
+	local kind="$2"
+	local prefix
+	local code
+	local location
+	local next
+
+	prefix=$(mktemp "${tmpdir}/redir.XXXXXX")
+	fetch_url "$url" "$prefix"
+	code=$(cat "${prefix}.code")
+	if [[ "$code" != "301" && "$code" != "308" ]]; then
+		echo "fail ${code} ${url} (expected 301 or 308)" >&2
+		return 1
+	fi
+	location=$(header_value "${prefix}.hdr" "location" || true)
+	if [[ -z "$location" ]]; then
+		echo "fail ${code} ${url} (missing Location)" >&2
+		return 1
+	fi
+	next=$(py_join "$url" "$location")
+	if ! redirect_target_ok "$next" "$kind"; then
+		echo "fail ${code} ${url} -> ${next} (unexpected redirect target)" >&2
+		return 1
+	fi
+	echo "ok ${code} ${url} -> ${next}"
+}
+
+check_missing_pdf() {
+	local url="https://cammorgan.com/assets/pdfs/does-not-exist.pdf"
+	local prefix
+	local code
+	local ctype
+	local ctype_lc
+
+	prefix=$(mktemp "${tmpdir}/missing.XXXXXX")
+	fetch_url "$url" "$prefix"
+	code=$(cat "${prefix}.code")
+	ctype=$(header_value "${prefix}.hdr" "content-type" || true)
+	ctype_lc=$(printf '%s' "$ctype" | tr '[:upper:]' '[:lower:]')
+	if [[ "$code" != "404" ]]; then
+		echo "fail ${code} ${url} (expected 404)" >&2
+		return 1
+	fi
+	if [[ "$ctype_lc" != text/html* ]]; then
+		echo "fail ${code} ${url} content-type ${ctype:-missing} (expected text/html)" >&2
+		return 1
+	fi
+	if ! grep -q -F "Page not found" "${prefix}.body"; then
+		echo "fail ${code} ${url} (404 body is not the not-found page)" >&2
+		return 1
+	fi
+	require_worker_headers "${prefix}.hdr" "$url" || return 1
+	echo "ok ${code} ${url}"
+}
+
+check_pdf() {
+	local url="$1"
+	local prefix
+	local code
+	local ctype
+	local ctype_lc
+
+	prefix=$(mktemp "${tmpdir}/pdf.XXXXXX")
+	fetch_url "$url" "$prefix"
+	code=$(cat "${prefix}.code")
+	ctype=$(header_value "${prefix}.hdr" "content-type" || true)
+	ctype_lc=$(printf '%s' "$ctype" | tr '[:upper:]' '[:lower:]')
+	if [[ "$code" != "200" ]]; then
+		echo "fail ${code} ${url} (expected 200)" >&2
+		return 1
+	fi
+	if [[ "$ctype_lc" != application/pdf* ]]; then
+		echo "fail ${code} ${url} content-type ${ctype:-missing} (expected application/pdf)" >&2
+		return 1
+	fi
+	require_worker_headers "${prefix}.hdr" "$url" || return 1
+	echo "ok ${code} ${url}"
+}
+
 check_all() {
 	local url
 	local failed=0
 
+	if ! assert_redirect "https://www.cammorgan.com/" "apex"; then
+		failed=1
+	fi
+	if ! assert_redirect "http://cammorgan.com/" "apex"; then
+		failed=1
+	fi
+	if ! assert_redirect "http://www.cammorgan.com/" "https-www"; then
+		failed=1
+	fi
 	for url in "$@"; do
 		if ! check_one "$url"; then
 			failed=1
 		fi
 	done
+	if ! check_missing_pdf; then
+		failed=1
+	fi
+	if ! check_pdf "https://cammorgan.com/assets/pdfs/Cameron-Morgan_Portfolio.pdf"; then
+		failed=1
+	fi
+	if ! check_pdf "https://cammorgan.com/assets/pdfs/Cameron-Morgan_Resume.pdf"; then
+		failed=1
+	fi
 	return "$failed"
 }
 
