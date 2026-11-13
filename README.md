@@ -10,7 +10,7 @@ Tool versions are pinned so local dev and Workers Builds (`.node-version`) stay 
 
 | Tool | Local (`mise.toml` / `mise.lock`) | Deploy (`.node-version`) | Ecosystem (`package.json`) |
 |------|-----------------------------------|--------------------------|----------------------------|
-| Node | 26, resolved in `mise.lock` | 26 | `>=22.22.0` |
+| Node | 26, resolved in `mise.lock` | 26 | `>=22.23.4` |
 | pnpm | 12 (major float), resolved in `mise.lock` | (`package.json` `packageManager`) | `pnpm@12.18.0` |
 
 This repo uses [mise](https://mise.en.dev/) for local Node and pnpm:
@@ -30,12 +30,9 @@ pnpm install --frozen-lockfile
 
 Workers Builds (not Cloudflare Pages) should build with `pnpm install --frozen-lockfile && pnpm build` and deploy production (`master`) with `pnpm exec wrangler deploy`. Non-production branches run `npx wrangler preview`, so `wrangler.jsonc` keeps an empty `previews` block; the production route stays at the top level. Node comes from `.node-version` (`26`). pnpm comes from `package.json` `packageManager` (`pnpm@12.18.0`). If a `PNPM_VERSION` build variable is set, keep it at `12.18.0`. Also set `SKIP_DEPENDENCY_INSTALL=true`. Production branch is `master`. The Worker name must stay `cammorgan`. Pushes to `master` deploy the Worker through Workers Builds.
 
-## Styling & UI stack
+## Styling
 
-Global styles live in `src/styles/main.css` (reset, tokens, body defaults, utilities). Page-specific styles are scoped in each page template (`src/pages/index.astro`, `src/pages/404.astro`). React and Tailwind were removed until a UI framework/CSS approach is chosen. To re-add later:
-
-- **React:** `pnpm add @astrojs/react react react-dom` and register the integration in `astro.config.mjs`
-- **Tailwind:** `pnpm add tailwindcss @tailwindcss/vite`, wire the Vite plugin, and import Tailwind in a global CSS file
+Global styles live in `src/styles/main.css` (reset, tokens, body defaults, utilities). Page-specific styles are scoped in each page template (`src/pages/index.astro`, `src/pages/404.astro`). The site is Astro, HTML, and CSS.
 
 ## Dependency updates (Dependabot)
 
