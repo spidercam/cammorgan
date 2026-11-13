@@ -100,7 +100,7 @@ Astro/Vite use prebuilt platform packages from the lockfile.
 
 ## Verify before you finish
 
-1. `pnpm verify` (type check, build, HTML lint, and required files in `dist/`, including both PDFs, `404.html`, `robots.txt`, and `sitemap.xml`)
+1. `pnpm verify` (type check, build, HTML lint, and required files in `dist/`, including both PDFs, `404.html`, `robots.txt`, `sitemap.xml`, `favicon.ico`, and the security headers in `_headers`)
 2. For UI, layout, or styling changes, exercise the homepage in a browser (desktop and a narrow viewport). A screenshot alone is not enough.
 
 Do not change Render dashboard settings from the agent. The apex is served by the Worker. `www` still 301s to the apex. Cameron deletes the Render static site named `cammorgan`.
