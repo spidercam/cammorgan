@@ -50,13 +50,35 @@ jobs:
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
           # LinkedIn answers bots with 999. 429 is a rate limit. A 403 fails the check.
+          # inktowonder.substack.com answers GitHub Actions with 403, so it is
+          # excluded here and checked on its own in the next step. Lychee 0.24.2
+          # cannot accept a status code for one host.
           args: >-
             --no-progress
             --root-dir ${{ github.workspace }}/dist
             --accept '100..=103,200..=299,429,999'
             --exclude '^https://(www\.)?cammorgan\.com'
+            --exclude '^https://inktowonder\.substack\.com/?$'
             'dist/**/*.html'
           jobSummary: true
+
+      - name: Check Substack link
+        run: |
+          set -euo pipefail
+          code=$(curl -sS -o /dev/null -w '%{http_code}' \
+            --max-time 20 \
+            -L --max-redirs 5 \
+            -A 'cammorgan-link-check/1.0' \
+            'https://inktowonder.substack.com/')
+          case "$code" in
+            2??|403|429)
+              echo "inktowonder.substack.com returned ${code}"
+              ;;
+            *)
+              echo "inktowonder.substack.com returned ${code}; expected 2xx, 403, or 429" >&2
+              exit 1
+              ;;
+          esac
 
   # Production hostnames only. Pull requests do not deploy.
   # checks: read is this job's override of the workflow token, used to see when
