@@ -13,10 +13,19 @@ const person = {
 		'https://inktowonder.substack.com/',
 	],
 };
+const personJson = JSON.stringify(person);
+const personDigest = new Uint8Array(
+	await crypto.subtle.digest('SHA-256', new TextEncoder().encode(personJson)),
+);
+const personJsonHash: `sha256-${string}` = `sha256-${btoa(String.fromCharCode(...personDigest))}`;
+if (!Astro.csp) {
+	throw new Error('CSP is required so the JSON-LD script can be hashed');
+}
+Astro.csp.insertScriptHash(personJsonHash);
 ---
 
 <BaseLayout>
-	<script slot="head" type="application/ld+json" is:inline set:html={JSON.stringify(person)} />
+	<script slot="head" type="application/ld+json" is:inline set:html={personJson} />
 	<div class="main-container">
 		<div class="top">
 			<h1>Cameron Morgan</h1>
