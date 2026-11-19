@@ -4,6 +4,15 @@
 # package under minimumReleaseAgeExclude, then remove it. No permanent excludes.
 minimumReleaseAge: 1440
 
+# @astrojs/astro2tsx depends on @emnapi/core 1.11.3 and loads @napi-rs/wasm-runtime,
+# whose peer range also accepts @emnapi/runtime 2.x. Astro 7.4.13 pulls runtime
+# 2.0.0-beta.2 through rolldown, and pnpm then pairs that runtime with core 1.11.3,
+# which breaks `astro check`. Declare the matching runtime on astro2tsx.
+packageExtensions:
+  '@astrojs/astro2tsx':
+    dependencies:
+      '@emnapi/runtime': 1.11.3
+
 # Native install scripts are denied. Astro and Vite use prebuilt packages.
 allowBuilds:
   '@parcel/watcher': false
