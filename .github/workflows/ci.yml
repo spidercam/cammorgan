@@ -14,9 +14,13 @@ on:
 permissions:
   contents: read
 
+# Pull requests on one ref share a group, so a newer commit cancels the older run.
+# Push, schedule, and workflow_dispatch append the run id. A newer run cannot
+# cancel an older one, including the domain check that waits on Workers Builds.
+# A shared master group would still cancel a queued run, so those events stay unique.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pr' || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
