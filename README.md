@@ -11,7 +11,7 @@ Tool versions are pinned so local dev and Workers Builds (`.node-version`) stay 
 | Tool | Local (`mise.toml` / `mise.lock`) | Deploy (`.node-version`) | Ecosystem (`package.json`) |
 |------|-----------------------------------|--------------------------|----------------------------|
 | Node | 26, resolved in `mise.lock` | 26 | `>=22.23.4` |
-| pnpm | 12 (major float), resolved in `mise.lock` | (`package.json` `packageManager`) | `pnpm@12.21.0` |
+| pnpm | 12 (major float), resolved in `mise.lock` | (`package.json` `packageManager`) | `pnpm@12.22.0` |
 
 This repo uses [mise](https://mise.en.dev/) for local Node and pnpm:
 
@@ -28,7 +28,7 @@ pnpm install --frozen-lockfile
 
 [`wrangler.jsonc`](wrangler.jsonc) is the Workers static-assets config: build output `dist/`, `not_found_handling` `404-page` (serves `dist/404.html` with status 404), and a route for `cammorgan.com/*`. That route uses the existing proxied DNS record. A custom domain is not used, because Cloudflare rejects it while `cammorgan.com` still has externally managed DNS records (error 100117). `https://www.cammorgan.com` keeps its 301 to the apex. Response headers live in [`public/_headers`](public/_headers) (HSTS without `includeSubDomains` or `preload`, CSP `frame-ancestors` / `base-uri` / `form-action`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `X-Content-Type-Options`, and cache rules for `/assets/*` and `/_astro/*`). Each page also gets a hash-based Content Security Policy `<meta>` tag from Astro (`security.csp` in `astro.config.mjs`). The Montserrat font is self-hosted at build time, so the site loads nothing from third-party origins.
 
-Workers Builds (not Cloudflare Pages) should build with `pnpm install --frozen-lockfile && pnpm build` and deploy production (`master`) with `pnpm exec wrangler deploy`. Non-production branches run `npx wrangler preview`, so `wrangler.jsonc` keeps an empty `previews` block; the production route stays at the top level. Node comes from `.node-version` (`26`). pnpm comes from `package.json` `packageManager` (`pnpm@12.21.0`). If a `PNPM_VERSION` build variable is set, keep it at `12.21.0`. Also set `SKIP_DEPENDENCY_INSTALL=true`. Production branch is `master`. The Worker name must stay `cammorgan`. Pushes to `master` deploy the Worker through Workers Builds.
+Workers Builds (not Cloudflare Pages) should build with `pnpm install --frozen-lockfile && pnpm build` and deploy production (`master`) with `pnpm exec wrangler deploy`. Non-production branches run `npx wrangler preview`, so `wrangler.jsonc` keeps an empty `previews` block; the production route stays at the top level. Node comes from `.node-version` (`26`). pnpm comes from `package.json` `packageManager` (`pnpm@12.22.0`). If a `PNPM_VERSION` build variable is set, keep it at `12.22.0`. Also set `SKIP_DEPENDENCY_INSTALL=true`. Production branch is `master`. The Worker name must stay `cammorgan`. Pushes to `master` deploy the Worker through Workers Builds.
 
 ## Styling
 
