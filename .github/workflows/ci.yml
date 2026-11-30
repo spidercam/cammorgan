@@ -107,6 +107,7 @@ jobs:
           CHECK_INTERVAL: "20"
           CHECK_CONSECUTIVE: "2"
           WAIT_TIMEOUT_SECONDS: "2700"
+          CERT_MIN_DAYS: "21"
         run: |
           if [ "$EVENT_NAME" = "push" ]; then
             export WAIT_FOR_WORKERS_BUILD=1

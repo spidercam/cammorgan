@@ -23,6 +23,13 @@
 # Both portfolio and resume PDFs must return 200 application/pdf with the
 # Worker headers.
 #
+# Each https hostname being checked (cammorgan.com and www.cammorgan.com by
+# default) must present a certificate with more than CERT_MIN_DAYS whole days
+# left (default 21). The days remaining are printed, and written to
+# GITHUB_STEP_SUMMARY when that file is set. 21 days or fewer fails the job
+# with a ::error:: line that names the domain and the notAfter date. This runs
+# once, after the hostname probes, and does not change the Workers Builds wait.
+#
 # Set WAIT_FOR_WORKERS_BUILD=1 on push. Workers Builds runs outside GitHub
 # Actions; this polls the "Workers Builds: cammorgan" check for GITHUB_SHA
 # before probing so a green result is not the previous deployment. The wait
@@ -45,6 +52,8 @@ WAIT_TIMEOUT_SECONDS="${WAIT_TIMEOUT_SECONDS:-2700}"
 WAIT_INTERVAL="${WAIT_INTERVAL:-20}"
 WORKERS_BUILD_CHECK_NAME="${WORKERS_BUILD_CHECK_NAME:-Workers Builds: cammorgan}"
 CURL_MAX_TIME="${CURL_MAX_TIME:-15}"
+CERT_MIN_DAYS="${CERT_MIN_DAYS:-21}"
+CERT_TIMEOUT="${CERT_TIMEOUT:-20}"
 
 if [[ $# -eq 0 ]]; then
 	set -- https://cammorgan.com/ https://www.cammorgan.com/
@@ -505,9 +514,94 @@ wait_for_workers_build() {
 	done
 }
 
+append_step_summary() {
+	local line="$1"
+
+	if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+		printf '%s\n' "$line" >>"$GITHUB_STEP_SUMMARY"
+	fi
+}
+
+# Leaf certificate notAfter for this hostname. Whole days are truncated toward
+# zero. A certificate that is already expired reports 0 or a negative count.
+check_certificate() {
+	local host="$1"
+	local raw
+	local expiry
+	local end_epoch
+	local now
+	local days
+
+	raw=$(
+		timeout "$CERT_TIMEOUT" openssl s_client \
+			-connect "${host}:443" -servername "$host" </dev/null 2>/dev/null \
+			| openssl x509 -noout -enddate 2>/dev/null || true
+	)
+	if [[ "$raw" != notAfter=* ]]; then
+		echo "certificate ${host}: could not read notAfter" >&2
+		echo "::error::${host} certificate expiry could not be read"
+		append_step_summary "| ${host} | unreadable |  |"
+		return 1
+	fi
+	expiry="${raw#notAfter=}"
+	if ! end_epoch=$(date -u -d "$expiry" +%s); then
+		echo "certificate ${host}: could not parse notAfter '${expiry}'" >&2
+		echo "::error::${host} certificate expiry date '${expiry}' could not be parsed"
+		append_step_summary "| ${host} | ${expiry} |  |"
+		return 1
+	fi
+	now=$(date -u +%s)
+	days=$(((end_epoch - now) / 86400))
+	echo "certificate ${host} expires ${expiry} (${days} days remaining)"
+	append_step_summary "| ${host} | ${expiry} | ${days} |"
+	if ((days <= CERT_MIN_DAYS)); then
+		echo "::error::${host} certificate expires ${expiry} (${days} days remaining)"
+		return 1
+	fi
+}
+
+check_certificates() {
+	local url
+	local host
+	local seen="|"
+	local failed=0
+	local wrote_header=0
+
+	if ! command -v openssl >/dev/null 2>&1 || ! command -v timeout >/dev/null 2>&1; then
+		echo "::error::openssl and timeout are required to read certificate expiry"
+		return 1
+	fi
+
+	for url in "$@"; do
+		host=$(py_host "$url")
+		if [[ -z "$host" ]]; then
+			echo "::error::certificate check has no hostname in ${url}"
+			failed=1
+			continue
+		fi
+		if [[ "$seen" == *"|${host}|"* ]]; then
+			continue
+		fi
+		seen="${seen}${host}|"
+		if [[ "$wrote_header" -eq 0 ]]; then
+			append_step_summary ""
+			append_step_summary "### TLS certificates"
+			append_step_summary ""
+			append_step_summary "| Domain | Expires | Days remaining |"
+			append_step_summary "| --- | --- | --- |"
+			wrote_header=1
+		fi
+		if ! check_certificate "$host"; then
+			failed=1
+		fi
+	done
+	return "$failed"
+}
+
 main() {
 	local attempt=0
 	local streak=0
+	local probes_failed=0
 
 	wait_for_workers_build
 	echo "Checking: $*"
@@ -515,7 +609,8 @@ main() {
 		attempt=$((attempt + 1))
 		if ((attempt > CHECK_ATTEMPTS)); then
 			echo "domain-check: failed after ${CHECK_ATTEMPTS} attempts" >&2
-			return 1
+			probes_failed=1
+			break
 		fi
 		echo "domain-check: attempt ${attempt}/${CHECK_ATTEMPTS}"
 		if check_all "$@"; then
@@ -529,6 +624,12 @@ main() {
 			sleep "$CHECK_INTERVAL"
 		fi
 	done
+	if ! check_certificates "$@"; then
+		probes_failed=1
+	fi
+	if [[ "$probes_failed" -ne 0 ]]; then
+		return 1
+	fi
 	echo "domain-check: pass"
 }
 
