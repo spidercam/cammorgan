@@ -19,3 +19,8 @@ allowBuilds:
   esbuild: false
   sharp: false
   workerd: false
+
+# miniflare (via wrangler) pins ws 8.21.0, which is GHSA-37g9-w4hg-h9qr.
+# The fix is ws >= 8.23.0. Upstream still pins 8.21.0, so override that edge.
+overrides:
+  "miniflare>ws": ">=8.23.0"
