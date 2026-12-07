@@ -2,7 +2,7 @@
   "name": "cammorgan",
   "type": "module",
   "version": "0.0.1",
-  "packageManager": "pnpm@12.26.0",
+  "packageManager": "pnpm@12.27.0",
   "engines": {
     "node": ">=22.23.4"
   },
