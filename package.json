@@ -12,7 +12,7 @@
     "preview": "astro preview",
     "check": "astro check",
     "lint": "html-validate dist",
-    "verify:dist": "test -f dist/index.html && test -f dist/404.html && test -f dist/robots.txt && test -f dist/sitemap.xml && test -f dist/og-image.png && test -f dist/apple-touch-icon.png && test -f dist/favicon.svg && test -f dist/favicon.ico && test -f dist/assets/pdfs/Cameron-Morgan_Portfolio.pdf && test -f dist/assets/pdfs/Cameron-Morgan_Resume.pdf && grep -q 'X-Content-Type-Options: nosniff' dist/_headers && grep -q 'X-Frame-Options: DENY' dist/_headers && grep -q 'Strict-Transport-Security: max-age=31536000' dist/_headers && grep -q 'frame-ancestors' dist/_headers && grep -q 'Cache-Control: public, max-age=31536000, immutable' dist/_headers && test \"$(od -An -tx1 -N4 dist/favicon.ico | tr -d '[:space:]')\" = 00000100",
+    "verify:dist": "node scripts/verify-dist.mjs",
     "verify": "pnpm check && pnpm build && pnpm lint && pnpm verify:dist",
     "deploy": "wrangler deploy",
     "astro": "astro"
