@@ -16,8 +16,12 @@ permissions:
 
 # Pull requests on one ref share a group, so a newer commit cancels the older run.
 # Push, schedule, and workflow_dispatch append the run id. A newer run cannot
-# cancel an older one, including the domain check that waits on Workers Builds.
-# A shared master group would still cancel a queued run, so those events stay unique.
+# cancel an older one, including while it waits for the "Workers Builds:
+# cammorgan" check. A shared master group would still cancel a queued run even
+# with cancel-in-progress false, and a cancelled run is not a passing domain
+# check, so those events stay unique. When a newer commit supersedes this SHA,
+# scripts/check-domains.sh probes the live site instead of waiting out a
+# Workers Builds check that Cloudflare does not post.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pr' || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -90,7 +94,10 @@ jobs:
   domain-check:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # 45 minutes waiting for Workers Builds, then the probe attempts. Each
+    # request retries for under two minutes, and each certificate read does
+    # too, so the last in-flight attempt needs room past the old 60 minute cap.
+    timeout-minutes: 75
     permissions:
       contents: read
       checks: read

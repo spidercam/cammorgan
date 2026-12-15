@@ -23,20 +23,41 @@
 # Both portfolio and resume PDFs must return 200 application/pdf with the
 # Worker headers.
 #
+# Each request is tried up to 4 times. Between failures the script sleeps 1s,
+# then 2s, then 4s. Each attempt uses --max-time 20, so one request stays
+# under two minutes. Transport errors and HTTP 408, 429, 500, 502, 503, 504,
+# and the Cloudflare 52x codes are retried. Any other status, including 404, is
+# final for that attempt, as is a 200 of the wrong content type. The probe loop
+# still repeats attempts until CHECK_ATTEMPTS (default 30), with CHECK_INTERVAL
+# between them, and still requires CHECK_CONSECUTIVE healthy passes. A persistent
+# failure still fails the job. curl's own --retry is not used: with --dump-header
+# it appends every attempt, and the first 5xx Content-Type would hide a later
+# 200.
+#
 # Each https hostname being checked (cammorgan.com and www.cammorgan.com by
 # default) must present a certificate with more than CERT_MIN_DAYS whole days
 # left (default 21). The days remaining are printed, and written to
 # GITHUB_STEP_SUMMARY when that file is set. 21 days or fewer fails the job
-# with a ::error:: line that names the domain and the notAfter date. This runs
-# once, after the hostname probes, and does not change the Workers Builds wait.
+# with a ::error:: line that names the domain and the notAfter date. A handshake
+# that fails is retried up to 4 times (sleep 2s, then 4s, then 8s). A certificate
+# that parses and is inside the failure window is not. This runs once, after
+# the hostname probes, and does not change the Workers Builds wait.
 #
 # Set WAIT_FOR_WORKERS_BUILD=1 on push. Workers Builds runs outside GitHub
 # Actions; this polls the "Workers Builds: cammorgan" check for GITHUB_SHA
-# before probing so a green result is not the previous deployment. The wait
-# defaults to 45 minutes because a queued build can sit much longer than the
-# usual minute. The probe then retries. An outage that recovers inside that
-# window does not fail the job. One that is still going when the attempts
-# run out does.
+# before probing so a green result is not the previous deployment. A failed
+# check fails the job. A missing check fails the job when this commit is still
+# the branch tip (Cloudflare did not see the push). When a newer commit is
+# already on the branch, Workers Builds skips this SHA and never posts the
+# check; probing the live site then is the signal, instead of waiting out the
+# timeout. The wait defaults to 45 minutes because a queued build can sit much
+# longer than the usual minute. Schedule and manual runs leave the flag unset
+# and probe immediately. After a successful build, probes still retry. An
+# outage that recovers inside that window does not fail the job. One that is
+# still going when the attempts run out does.
+#
+# GitHub 403 and 429 responses that are rate limits are retried during the
+# wait. HTTP 401 and a real permission error fail it.
 
 set -euo pipefail
 
@@ -51,9 +72,11 @@ WAIT_FOR_WORKERS_BUILD="${WAIT_FOR_WORKERS_BUILD:-0}"
 WAIT_TIMEOUT_SECONDS="${WAIT_TIMEOUT_SECONDS:-2700}"
 WAIT_INTERVAL="${WAIT_INTERVAL:-20}"
 WORKERS_BUILD_CHECK_NAME="${WORKERS_BUILD_CHECK_NAME:-Workers Builds: cammorgan}"
-CURL_MAX_TIME="${CURL_MAX_TIME:-15}"
+CURL_MAX_TIME="${CURL_MAX_TIME:-20}"
 CERT_MIN_DAYS="${CERT_MIN_DAYS:-21}"
 CERT_TIMEOUT="${CERT_TIMEOUT:-20}"
+SUPERSEDED_TIP=""
+SUPERSEDED_AHEAD=""
 
 if [[ $# -eq 0 ]]; then
 	set -- https://cammorgan.com/ https://www.cammorgan.com/
@@ -148,24 +171,68 @@ header_value() {
 		}' "$file"
 }
 
+# One request, retried on transport failure and on a short list of transient
+# HTTP statuses. Body and header files are cleared on every attempt so the
+# caller reads only the last response. Other statuses, including 301 and 404,
+# return immediately. Sleeps 1s, 2s, 4s. Four attempts of --max-time 20 stay
+# under two minutes. curl --retry is not used: combined with --dump-header it
+# would append every attempt, and the first 5xx Content-Type would hide a
+# later 200.
+#
+# Prints the HTTP status. Returns non-zero when the last attempt is a transport
+# error; the caller records 000. The last curl stderr is left in the err file.
+curl_probe() {
+	local url="$1"
+	local prefix="$2"
+	local attempt delay status code
+	delay=1
+	for attempt in 1 2 3 4; do
+		: >"${prefix}.hdr"
+		: >"${prefix}.body"
+		: >"${prefix}.err"
+		status=0
+		code=$(
+			curl -sS --max-time "$CURL_MAX_TIME" --connect-timeout 10 --max-redirs 0 \
+				--dump-header "${prefix}.hdr" \
+				--output "${prefix}.body" \
+				-A "cammorgan-domain-check/1.0" \
+				-H "Cache-Control: no-cache" \
+				-H "Pragma: no-cache" \
+				-w "%{http_code}" \
+				"$url" 2>"${prefix}.err"
+		) || status=$?
+		code="${code%% *}"
+		code="${code//$'\r'/}"
+		if [[ "$status" -eq 0 ]]; then
+			case "$code" in
+			408 | 429 | 500 | 502 | 503 | 504 | 520 | 521 | 522 | 523 | 524) ;;
+			*)
+				printf '%s' "$code"
+				return 0
+				;;
+			esac
+		fi
+		if ((attempt == 4)); then
+			if [[ "$status" -ne 0 ]]; then
+				return "$status"
+			fi
+			printf '%s' "$code"
+			return 0
+		fi
+		echo "request failed (curl ${status}, http ${code:-none}); retrying in ${delay}s (attempt ${attempt}/4)" >&2
+		sleep "$delay"
+		delay=$((delay * 2))
+	done
+}
+
 fetch_url() {
 	local url="$1"
 	local prefix="$2"
-	local code
+	local code=""
 
-	: >"${prefix}.hdr"
-	: >"${prefix}.body"
-	: >"${prefix}.err"
-	code=$(
-		curl -sS --max-time "$CURL_MAX_TIME" --connect-timeout 10 --max-redirs 0 \
-			--dump-header "${prefix}.hdr" \
-			--output "${prefix}.body" \
-			-A "cammorgan-domain-check/1.0" \
-			-H "Cache-Control: no-cache" \
-			-H "Pragma: no-cache" \
-			-w "%{http_code}" \
-			"$url" 2>"${prefix}.err" || true
-	)
+	if ! code=$(curl_probe "$url" "$prefix"); then
+		code="000"
+	fi
 	if [[ -z "$code" ]]; then
 		code="000"
 	fi
@@ -448,6 +515,76 @@ else:
 ' "$name"
 }
 
+# Auth and permission errors will not succeed on a later poll. Rate limits will.
+# gh prints rate limits as HTTP 403 or HTTP 429, which used to match the old
+# "any 403" abort and fail the job during a burst of pushes.
+github_api_denied() {
+	local file="$1"
+	if grep -Eiq 'rate limit|secondary rate|HTTP 429' "$file"; then
+		return 1
+	fi
+	grep -Eq 'HTTP 401|HTTP 403|Resource not accessible|Bad credentials' "$file"
+}
+
+# 0 when the pushed branch tip is a descendant of GITHUB_SHA. Workers Builds
+# does not post a check for a commit that is no longer the branch tip. 1 when
+# this commit is still the tip, history diverged, or the lookup failed. A
+# failed lookup keeps the caller waiting, which preserves the 45 minute
+# failure when Cloudflare never saw the only push.
+commit_was_superseded() {
+	local ref tip line status ahead behind errf
+	SUPERSEDED_TIP=""
+	SUPERSEDED_AHEAD=""
+	ref="${GITHUB_REF_NAME:-}"
+	if [[ -z "$ref" || -z "${GITHUB_SHA:-}" || -z "${GITHUB_REPOSITORY:-}" ]]; then
+		return 1
+	fi
+	# The ref is interpolated into the API path.
+	if [[ ! "$ref" =~ ^[A-Za-z0-9._/-]+$ ]]; then
+		echo "GITHUB_REF_NAME is not a branch name; still waiting for Workers Builds" >&2
+		return 1
+	fi
+	errf="${tmpdir}/gh.tip.err"
+	if ! tip="$(gh api "repos/${GITHUB_REPOSITORY}/commits/${ref}" --jq .sha 2>"$errf")"; then
+		echo "Could not read the tip of ${ref}; still waiting for Workers Builds" >&2
+		cat "$errf" >&2
+		return 1
+	fi
+	tip="${tip//$'\r'/}"
+	tip="${tip//$'\n'/}"
+	if [[ "$tip" == "$GITHUB_SHA" ]]; then
+		return 1
+	fi
+	if ! line="$(
+		gh api "repos/${GITHUB_REPOSITORY}/compare/${GITHUB_SHA}...${ref}" \
+			--jq '[.status, (.ahead_by|tostring), (.behind_by|tostring)] | join("\t")' \
+			2>"$errf"
+	)"; then
+		echo "Could not compare ${GITHUB_SHA} with ${ref}; still waiting for Workers Builds" >&2
+		cat "$errf" >&2
+		return 1
+	fi
+	line="${line//$'\r'/}"
+	status="${line%%$'\t'*}"
+	line="${line#*$'\t'}"
+	ahead="${line%%$'\t'*}"
+	behind="${line#*$'\t'}"
+	# "ahead" with behind 0 means this SHA is an ancestor of the branch tip.
+	if [[ "$status" == "ahead" && "$behind" == "0" && "$ahead" != "0" ]]; then
+		SUPERSEDED_TIP="$tip"
+		SUPERSEDED_AHEAD="$ahead"
+		return 0
+	fi
+	return 1
+}
+
+note_superseded_probe() {
+	local why="$1"
+	echo "${why}"
+	echo "${GITHUB_REF_NAME} is at ${SUPERSEDED_TIP} (${SUPERSEDED_AHEAD} commit(s) ahead of ${GITHUB_SHA})."
+	echo "Cloudflare skips a build that is no longer the branch tip. Probing the live domains."
+}
+
 wait_for_workers_build() {
 	local deadline
 	local now
@@ -477,7 +614,7 @@ wait_for_workers_build() {
 		now=$(date +%s)
 		errf="${tmpdir}/gh.err"
 		if ! json=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/check-runs?per_page=100" 2>"$errf"); then
-			if grep -Eq 'HTTP 40[13]|Resource not accessible|Bad credentials' "$errf"; then
+			if github_api_denied "$errf"; then
 				echo "Cannot read GitHub check runs. This job needs checks: read." >&2
 				cat "$errf" >&2
 				return 1
@@ -497,18 +634,27 @@ wait_for_workers_build() {
 				url=${rest#*$'\t'}
 				echo "Workers Builds check status=${status} conclusion=${conclusion:-pending} ${url}"
 				if [[ "$status" == "completed" ]]; then
-					if [[ "$conclusion" != "success" ]]; then
-						echo "Workers Builds concluded '${conclusion}'. Probing the hostnames anyway."
+					if [[ "$conclusion" == "success" ]]; then
+						echo "Workers Builds completed successfully. Probing domains."
+						return 0
 					fi
-					return 0
+					if [[ "$conclusion" == "cancelled" || "$conclusion" == "skipped" ]] && commit_was_superseded; then
+						note_superseded_probe "Workers Builds concluded '${conclusion}' for ${GITHUB_SHA} (${url})."
+						return 0
+					fi
+					echo "Workers Builds concluded '${conclusion}'." >&2
+					return 1
 				fi
+			elif commit_was_superseded; then
+				note_superseded_probe "Workers Builds did not post '${WORKERS_BUILD_CHECK_NAME}' for ${GITHUB_SHA}."
+				return 0
 			else
 				echo "Workers Builds check is not listed yet."
 			fi
 		fi
 		if ((now >= deadline)); then
-			echo "Timed out waiting for Workers Builds; probing the hostnames anyway."
-			return 0
+			echo "Timed out waiting for Workers Builds." >&2
+			return 1
 		fi
 		sleep "$WAIT_INTERVAL"
 	done
@@ -531,18 +677,34 @@ check_certificate() {
 	local end_epoch
 	local now
 	local days
+	local attempt
+	local delay
 
-	raw=$(
-		timeout "$CERT_TIMEOUT" openssl s_client \
-			-connect "${host}:443" -servername "$host" </dev/null 2>/dev/null \
-			| openssl x509 -noout -enddate 2>/dev/null || true
-	)
-	if [[ "$raw" != notAfter=* ]]; then
-		echo "certificate ${host}: could not read notAfter" >&2
-		echo "::error::${host} certificate expiry could not be read"
-		append_step_summary "| ${host} | unreadable |  |"
-		return 1
-	fi
+	# Handshake failures are retried. A certificate that parses, including one
+	# inside the failure window, is not. Sleeps 2s, 4s, 8s between four attempts:
+	# under two minutes with the 20s timeout on each attempt.
+	delay=2
+	raw=""
+	for attempt in 1 2 3 4; do
+		raw=$(
+			timeout "$CERT_TIMEOUT" openssl s_client \
+				-connect "${host}:443" -servername "$host" </dev/null 2>/dev/null \
+				| openssl x509 -noout -enddate 2>/dev/null || true
+		)
+		raw=$(printf '%s\n' "$raw" | awk '/^notAfter=/{ print; exit }')
+		if [[ -n "$raw" ]]; then
+			break
+		fi
+		if ((attempt == 4)); then
+			echo "certificate ${host}: could not read notAfter" >&2
+			echo "::error::${host} certificate expiry could not be read"
+			append_step_summary "| ${host} | unreadable |  |"
+			return 1
+		fi
+		echo "certificate ${host} read failed; retrying in ${delay}s (attempt ${attempt}/4)" >&2
+		sleep "$delay"
+		delay=$((delay * 2))
+	done
 	expiry="${raw#notAfter=}"
 	if ! end_epoch=$(date -u -d "$expiry" +%s); then
 		echo "certificate ${host}: could not parse notAfter '${expiry}'" >&2
