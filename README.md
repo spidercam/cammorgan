@@ -2,7 +2,7 @@
 
 ## Overview
 
-Personal portfolio website of [Cameron Morgan](https://cammorgan.com/), built with [Astro](https://astro.build/) and featuring web projects including [Seisho Study](https://www.seishostudy.org/) and [Theochron](https://theochron.com/).
+Personal portfolio website of [Cameron Morgan](https://cammorgan.com/), built with [Astro](https://astro.build/) and featuring web projects including [Seisho Study](https://www.seishostudy.org/) and [Theochron](https://www.theochron.com/).
 
 ## Toolchain
 
