@@ -9,8 +9,8 @@ interface Props {
 }
 
 const {
-	title = 'Cameron Morgan',
-	description = 'Cameron Morgan is a web and graphic designer with 20+ years of experience in UX, web design, and cohesive brand identities.',
+	title = 'Cameron Morgan — Web & Graphic Designer',
+	description = 'Cameron Morgan (Cam Morgan) is a web and graphic designer with 20+ years of experience in UX, web design, brand identity, and web projects.',
 	noindex = false,
 } = Astro.props;
 
@@ -37,10 +37,11 @@ Astro.csp.insertScriptHash(themeInitHash);
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<title>{title}</title>
 		<meta name="description" content={description} />
+		<meta name="author" content="Cameron Morgan" />
 		<meta name="generator" content={Astro.generator} />
 		<meta name="theme-color" content="#fbfcff" media="(prefers-color-scheme: light)" />
 		<meta name="theme-color" content="#0a101c" media="(prefers-color-scheme: dark)" />
-		{noindex && <meta name="robots" content="noindex" />}
+		{noindex && <meta name="robots" content="noindex, follow" />}
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<link rel="icon" href="/favicon.ico" sizes="32x32" />
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -48,6 +49,7 @@ Astro.csp.insertScriptHash(themeInitHash);
 		<Font cssVariable="--font-alegreya" preload />
 		{!noindex && <link rel="canonical" href={canonicalURL} />}
 		<meta property="og:site_name" content={siteName} />
+		<meta property="og:locale" content="en_US" />
 		<meta property="og:title" content={title} />
 		<meta property="og:description" content={description} />
 		<meta property="og:type" content="website" />
@@ -56,8 +58,12 @@ Astro.csp.insertScriptHash(themeInitHash);
 		<meta property="og:image:type" content="image/png" />
 		<meta property="og:image:width" content="1200" />
 		<meta property="og:image:height" content="630" />
-		<meta property="og:image:alt" content="Cameron Morgan, Web & Graphic Designer" />
+		<meta property="og:image:alt" content="Cameron Morgan — Web & Graphic Designer" />
 		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:title" content={title} />
+		<meta name="twitter:description" content={description} />
+		<meta name="twitter:image" content={ogImageURL} />
+		<meta name="twitter:image:alt" content="Cameron Morgan — Web & Graphic Designer" />
 		<script is:inline set:html={themeInitScript} />
 		<slot name="head" />
 	</head>
