@@ -35,9 +35,13 @@ export default defineConfig({
         "default-src 'none'",
         "img-src 'self'",
         "font-src 'self'",
+        "connect-src https://cloudflareinsights.com",
         "base-uri 'none'",
         "form-action 'none'",
       ],
+      scriptDirective: {
+        resources: ["'self'", 'https://static.cloudflareinsights.com'],
+      },
     },
   },
 });
