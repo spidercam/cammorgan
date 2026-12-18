@@ -1,8 +1,8 @@
-# cammorgan.com
+# [cammorgan.com](https://cammorgan.com/)
 
 ## Overview
 
-This is the personal website of Cam Morgan. Built using [Astro](https://astro.build/)
+Personal portfolio website of [Cameron Morgan](https://cammorgan.com/), built with [Astro](https://astro.build/) and featuring web projects including [Seisho Study](https://www.seishostudy.org/) and [Theochron](https://theochron.com/).
 
 ## Toolchain
 
