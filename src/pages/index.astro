@@ -155,21 +155,6 @@ Astro.csp.insertScriptHash(structuredDataHash);
 			}
 		</div>
 	</section>
-</BaseLayout>
-
-<style>
-	.intro {
-		margin: 46px 0 50px;
-	}
-
-	h1 {
-		font-family: var(--font-serif);
-		font-size: clamp(3.125rem, 6.4vw, 5.125rem);
-		letter-spacing: -0.02em;
-		line-height: 1.04;
-		font-weight: 700;
-		font-style: italic;
-		color: var(--color-brand);
 	<section class="quote-section" aria-label="Quotation">
 		<span class="quote-mark" aria-hidden="true">“</span>
 		{
@@ -184,8 +169,8 @@ Astro.csp.insertScriptHash(structuredDataHash);
 			))
 		}
 	</section>
-		text-wrap: balance;
-	}
+</BaseLayout>
+
 <script>
 	const figures = document.querySelectorAll('.quote-section figure');
 	const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -208,6 +193,21 @@ Astro.csp.insertScriptHash(structuredDataHash);
 	updateRotation();
 </script>
 
+<style>
+	.intro {
+		margin: 46px 0 50px;
+	}
+
+	h1 {
+		font-family: var(--font-serif);
+		font-size: clamp(3.125rem, 6.4vw, 5.125rem);
+		letter-spacing: -0.02em;
+		line-height: 1.04;
+		font-weight: 700;
+		font-style: italic;
+		color: var(--color-brand);
+		text-wrap: balance;
+	}
 
 	.role {
 		font-size: clamp(1.1875rem, 2vw, 1.5rem);
@@ -289,41 +289,6 @@ Astro.csp.insertScriptHash(structuredDataHash);
 		font-weight: 400;
 	}
 
-	@media (prefers-reduced-motion: no-preference) {
-		.window,
-		.arrow {
-			transition: transform 0.24s ease;
-		}
-
-		.project-card:hover .window,
-		.project-card:focus-visible .window {
-			transform: translateY(-5px);
-		}
-
-		.project-card:hover .arrow,
-		.project-card:focus-visible .arrow {
-			transform: translate(2px, -2px);
-		}
-	}
-
-	@media (max-width: 820px) {
-		.projects {
-			gap: 22px;
-		}
-
-		.project-description {
-			font-size: 15px;
-		}
-	}
-
-	@media (max-width: 660px) {
-		.intro {
-			margin: 40px 0 42px;
-		}
-
-		h1 {
-			font-size: clamp(2.375rem, 11vw, 4.25rem);
-		}
 	.quote-section {
 		display: grid;
 		text-align: center;
@@ -377,12 +342,12 @@ Astro.csp.insertScriptHash(structuredDataHash);
 		color: var(--color-sub);
 	}
 
-
-		.projects {
-			grid-template-columns: 1fr;
-			gap: 32px;
-			margin: 16px 0 30px;
+	@media (prefers-reduced-motion: no-preference) {
+		.window,
+		.arrow {
+			transition: transform 0.24s ease;
 		}
+
 		.quote-section figure {
 			transition: opacity 700ms ease 450ms, visibility 0s 450ms;
 		}
@@ -391,6 +356,41 @@ Astro.csp.insertScriptHash(structuredDataHash);
 			transition: opacity 450ms ease, visibility 0s 450ms;
 		}
 
+		.project-card:hover .window,
+		.project-card:focus-visible .window {
+			transform: translateY(-5px);
+		}
+
+		.project-card:hover .arrow,
+		.project-card:focus-visible .arrow {
+			transform: translate(2px, -2px);
+		}
+	}
+
+	@media (max-width: 820px) {
+		.projects {
+			gap: 22px;
+		}
+
+		.project-description {
+			font-size: 15px;
+		}
+	}
+
+	@media (max-width: 660px) {
+		.intro {
+			margin: 40px 0 42px;
+		}
+
+		h1 {
+			font-size: clamp(2.375rem, 11vw, 4.25rem);
+		}
+
+		.projects {
+			grid-template-columns: 1fr;
+			gap: 32px;
+			margin: 16px 0 30px;
+		}
 
 		.preview {
 			margin-bottom: 12px;
