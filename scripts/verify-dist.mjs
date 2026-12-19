@@ -6,7 +6,7 @@ function fail(message) {
 }
 
 for (const file of [
-	'index.html', '404.html', 'robots.txt', 'sitemap.xml', 'og-image.png',
+	'index.html', 'about/index.html', '404.html', 'robots.txt', 'sitemap.xml', 'og-image.png',
 	'apple-touch-icon.png', 'favicon.svg', 'favicon.ico', '_headers',
 	'assets/pdfs/Cameron-Morgan_Portfolio.pdf',
 	'assets/pdfs/Cameron-Morgan_Resume.pdf',

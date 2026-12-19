@@ -1,0 +1,434 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const experience = [
+	{
+		organization: 'Blue Letter Bible',
+		role: 'Web Designer',
+		period: 'July 2017 – Present',
+		highlights: [
+			'Design new website and app features, print and web marketing materials, and social media graphics.',
+			'Created an inline interlinear Bible study tool in Figma and HTML/CSS for studying the Bible in the original languages, equipped with word parsing themes and custom colors — averaging 186,000 pageviews per month.',
+			'Led the redesign of BLB Institute’s educational website (study.bible), creating Figma wireframes and high-fidelity mockups that helped drive a 77% increase in unique users.',
+		],
+	},
+	{
+		organization: 'Spectrum Brands HHI',
+		role: 'Sr. Graphic Designer',
+		period: 'Nov 2007 – July 2017',
+		highlights: [
+			'Redesigned instruction sheets for Kwikset’s electronic locks and Pfister’s kitchen and bath faucets to improve installation clarity, helping reduce Kwikset product return rates from 35% to 22% and improving customer satisfaction.',
+			'Contributed to front-end development for HHI brand websites to improve user experience and support marketing initiatives, and designed app concepts and user workflows for Kwikset and Weiser electronic lock products.',
+			'Developed and defined brand guidelines for Kwikset, Pfister, Baldwin, Stanley National, and Weiser.',
+		],
+	},
+] as const;
+
+const selectedWork = [
+	{
+		title: 'Seisho Study',
+		meta: 'Personal Web Project',
+		href: 'https://www.seishostudy.org/',
+		summary:
+			'Web application for reading and studying the Bible in classical Japanese alongside English.',
+	},
+	{
+		title: 'Theochron',
+		meta: 'Personal Web Project',
+		href: 'https://www.theochron.com/',
+		summary:
+			'Interactive web resource for exploring Christian doctrine across historical traditions.',
+	},
+	{
+		title: 'Blue Letter Bible — Inline Interlinear',
+		meta: 'UX/Web Designer · Jan 2025',
+		summary:
+			'Online inline interlinear displaying original Hebrew and Greek Bible text word-for-word alongside an English translation, with customizable views, word parsing themes, and custom colors. Designed in Figma and coded in HTML/CSS; averages 186,000 pageviews per month.',
+	},
+	{
+		title: 'Blue Letter Bible — BLB Institute',
+		meta: 'UX/Web Designer · Sep 2019',
+		summary:
+			'Complete visual and UX redesign modernizing study.bible from its original 1990s design. Built desktop and mobile wireframes and high-fidelity mockups (Sketch to Figma) and coded front-end HTML/CSS, contributing to a 77% increase in unique users.',
+	},
+	{
+		title: 'Blue Letter Bible — Annual Wall Calendars & 30th Anniversary Event',
+		meta: 'Art Director/Designer · 2024 – 2026',
+		summary:
+			'Art-directed and designed annual donor wall calendars (4,000+ mailed per year) and cohesive 30th anniversary event branding — invitations, retractable banners, programs, signage, and presentation decks for 300+ attendees in California and South Carolina.',
+	},
+	{
+		title: 'Kwikset — SmartCode Instruction Sheets',
+		meta: 'Graphic Designer · Aug 2010',
+		summary:
+			'Clarified electronic lock installation by adding per-step tools and parts callouts and a clear typographic and color hierarchy, helping reduce product return rates from 35% to 22%.',
+	},
+	{
+		title: 'M. S. Hatch Consulting — Branding & Website',
+		meta: 'Graphic/Web Designer · Nov 2022 – Dec 2025',
+		summary:
+			'Brand refresh, logo, business cards, and Astro-based website designed in Figma and hand-coded on the front end for an engineering consulting firm specializing in air quality and stormwater compliance.',
+	},
+	{
+		title: 'Selected Logos',
+		meta: 'Art Director/Designer · 2011 – Present',
+		summary:
+			'Logo marks and visual identities crafted across corporate clients, non-profits, and individuals.',
+	},
+] as const;
+
+const skills = [
+	{
+		label: 'Web & Graphic Design',
+		items: 'Figma, Adobe Creative Suite (InDesign, Illustrator, Photoshop)',
+	},
+	{
+		label: 'Technical & Languages',
+		items: 'HTML/CSS, React, Astro, Visual Studio Code, Git, Linux CLI',
+	},
+	{
+		label: 'Design Practice',
+		items: 'Visual Design, Product Design, Design Systems, Brand Identity, UX/UI Design, Ideation',
+	},
+] as const;
+
+const structuredData = {
+	'@context': 'https://schema.org',
+	'@graph': [
+		{
+			'@type': 'Person',
+			'@id': 'https://cammorgan.com/#person',
+			name: 'Cameron Morgan',
+			alternateName: 'Cam Morgan',
+			jobTitle: 'Web & Graphic Designer',
+			description:
+				'Web and graphic designer with 20+ years of experience crafting cross-platform cohesive brand identities, UX systems, and web projects.',
+			url: 'https://cammorgan.com/',
+			image: 'https://cammorgan.com/og-image.png',
+			worksFor: {
+				'@type': 'Organization',
+				name: 'Blue Letter Bible',
+			},
+			alumniOf: {
+				'@type': 'CollegeOrUniversity',
+				name: 'University of California, Irvine',
+			},
+			knowsAbout: [
+				'UX Design',
+				'Web Design',
+				'Graphic Design',
+				'Brand Identity',
+				'UI Design',
+				'Design Systems',
+				'HTML/CSS',
+				'Figma',
+			],
+			sameAs: [
+				'https://github.com/spidercam',
+				'https://www.linkedin.com/in/cammorgan/',
+				'https://dribbble.com/spidercam',
+				'https://inktowonder.substack.com/',
+			],
+		},
+		{
+			'@type': 'ProfilePage',
+			'@id': 'https://cammorgan.com/about/#webpage',
+			url: 'https://cammorgan.com/about/',
+			name: 'About — Cameron Morgan',
+			description:
+				'Experience, selected design work, education, and skills of Cameron Morgan (Cam Morgan), Web & Graphic Designer.',
+			isPartOf: { '@id': 'https://cammorgan.com/#website' },
+			mainEntity: { '@id': 'https://cammorgan.com/#person' },
+			breadcrumb: { '@id': 'https://cammorgan.com/about/#breadcrumb' },
+		},
+		{
+			'@type': 'BreadcrumbList',
+			'@id': 'https://cammorgan.com/about/#breadcrumb',
+			itemListElement: [
+				{
+					'@type': 'ListItem',
+					position: 1,
+					name: 'Home',
+					item: 'https://cammorgan.com/',
+				},
+				{
+					'@type': 'ListItem',
+					position: 2,
+					name: 'About',
+					item: 'https://cammorgan.com/about/',
+				},
+			],
+		},
+	],
+};
+
+const structuredDataJson = JSON.stringify(structuredData);
+const structuredDataDigest = new Uint8Array(
+	await crypto.subtle.digest('SHA-256', new TextEncoder().encode(structuredDataJson)),
+);
+const structuredDataHash: `sha256-${string}` = `sha256-${btoa(String.fromCharCode(...structuredDataDigest))}`;
+if (!Astro.csp) {
+	throw new Error('CSP is required so the JSON-LD script can be hashed');
+}
+Astro.csp.insertScriptHash(structuredDataHash);
+---
+
+<BaseLayout
+	title="About — Cameron Morgan | Web & Graphic Designer"
+	description="Experience, selected design work, education, and skills of Cameron Morgan (Cam Morgan) — Web & Graphic Designer at Blue Letter Bible, formerly Sr. Graphic Designer at Spectrum Brands HHI."
+>
+	<script slot="head" type="application/ld+json" is:inline set:html={structuredDataJson} />
+	<div class="intro">
+		<h1>About Cameron Morgan</h1>
+		<p class="lead">
+			Web and graphic designer with 20+ years of experience crafting cross-platform cohesive brand
+			identities, UX systems, and web projects. Passionate about solving problems through thoughtful
+			design to create delightful customer experiences.
+		</p>
+		<p class="downloads">
+			<a href="/assets/pdfs/Cameron-Morgan_Resume.pdf" type="application/pdf"
+				>Download Resume/CV (PDF, 212 KB)</a
+			>
+			<span class="sep" aria-hidden="true">/</span>
+			<a href="/assets/pdfs/Cameron-Morgan_Portfolio.pdf" type="application/pdf"
+				>Download Portfolio (PDF, 2 MB)</a
+			>
+		</p>
+	</div>
+
+	<section class="content-section" aria-labelledby="experience-heading">
+		<h2 id="experience-heading" class="section-label">Experience</h2>
+		<div class="entries">
+			{
+				experience.map((item) => (
+					<article class="entry">
+						<div class="entry-header">
+							<h3>{item.organization}</h3>
+							<p class="entry-meta">
+								{item.role} · {item.period}
+							</p>
+						</div>
+						<ul class="highlights">
+							{item.highlights.map((highlight) => (
+								<li>{highlight}</li>
+							))}
+						</ul>
+					</article>
+				))
+			}
+		</div>
+	</section>
+
+	<section class="content-section" aria-labelledby="work-heading">
+		<h2 id="work-heading" class="section-label">Selected Work &amp; Projects</h2>
+		<div class="work-grid">
+			{
+				selectedWork.map((project) => (
+					<article class="work-item">
+						<h3>
+							{'href' in project ? (
+								<a class="work-link" href={project.href}>
+									{project.title}
+								</a>
+							) : (
+								project.title
+							)}
+						</h3>
+						<p class="work-meta">{project.meta}</p>
+						<p class="work-summary">{project.summary}</p>
+					</article>
+				))
+			}
+		</div>
+	</section>
+
+	<section class="content-section" aria-labelledby="education-heading">
+		<h2 id="education-heading" class="section-label">Education</h2>
+		<div class="entry">
+			<h3>University of California, Irvine</h3>
+			<p class="entry-meta">B.S. Computer Engineering with a Minor in Digital Art</p>
+		</div>
+	</section>
+
+	<section class="content-section" aria-labelledby="skills-heading">
+		<h2 id="skills-heading" class="section-label">Skills &amp; Expertise</h2>
+		<dl class="skills-list">
+			{
+				skills.map((group) => (
+					<div class="skill-group">
+						<dt>{group.label}</dt>
+						<dd>{group.items}</dd>
+					</div>
+				))
+			}
+		</dl>
+	</section>
+</BaseLayout>
+
+<style>
+	.intro {
+		margin: 46px 0 42px;
+	}
+
+	h1 {
+		font-family: var(--font-serif);
+		font-size: clamp(2.625rem, 5.8vw, 4.375rem);
+		letter-spacing: -0.02em;
+		line-height: 1.06;
+		font-weight: 700;
+		font-style: italic;
+		color: var(--color-brand);
+		text-wrap: balance;
+	}
+
+	.lead {
+		margin-top: 16px;
+		max-width: 64ch;
+		font-size: clamp(1.0625rem, 1.8vw, 1.25rem);
+		line-height: 1.55;
+		letter-spacing: -0.015em;
+		color: var(--color-sub);
+		text-wrap: pretty;
+	}
+
+	.downloads {
+		margin-top: 18px;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 14px;
+		font-size: 15px;
+	}
+
+	.downloads a {
+		color: var(--color-brand);
+	}
+
+	.downloads a:hover {
+		text-decoration: underline;
+		text-underline-offset: 4px;
+	}
+
+	.sep {
+		color: var(--color-line);
+	}
+
+	.content-section {
+		border-top: 1px solid var(--color-line);
+		padding: 32px 0 36px;
+	}
+
+	.entries {
+		margin-top: 20px;
+		display: grid;
+		gap: 32px;
+	}
+
+	.entry h3,
+	.work-item h3 {
+		font-family: var(--font-serif);
+		font-size: 24px;
+		font-weight: 500;
+		letter-spacing: -0.01em;
+		line-height: 1.22;
+		color: var(--color-ink);
+	}
+
+	.entry-meta,
+	.work-meta {
+		margin-top: 4px;
+		font-size: 14px;
+		color: var(--color-sub);
+		letter-spacing: -0.008em;
+	}
+
+	.highlights {
+		margin-top: 12px;
+		padding-left: 1.2em;
+		display: grid;
+		gap: 8px;
+		max-width: 68ch;
+		color: var(--color-ink);
+		line-height: 1.55;
+	}
+
+	.work-grid {
+		margin-top: 20px;
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 28px 34px;
+	}
+
+	.work-link {
+		color: var(--color-brand);
+	}
+
+	.work-link:hover {
+		text-decoration: underline;
+		text-underline-offset: 4px;
+	}
+
+	.work-summary {
+		margin-top: 8px;
+		font-size: 15px;
+		line-height: 1.58;
+		color: var(--color-sub);
+		text-wrap: pretty;
+	}
+
+	.content-section > .entry {
+		margin-top: 18px;
+	}
+
+	.skills-list {
+		margin-top: 18px;
+		display: grid;
+		gap: 14px;
+		max-width: 68ch;
+	}
+
+	.skill-group {
+		display: grid;
+		grid-template-columns: 180px 1fr;
+		gap: 6px 20px;
+		align-items: baseline;
+	}
+
+	.skill-group dt {
+		font-weight: 500;
+		font-size: 15px;
+		color: var(--color-ink);
+	}
+
+	.skill-group dd {
+		font-size: 15px;
+		line-height: 1.55;
+		color: var(--color-sub);
+	}
+
+	@media (max-width: 720px) {
+		.work-grid {
+			grid-template-columns: 1fr;
+			gap: 24px;
+		}
+
+		.skill-group {
+			grid-template-columns: 1fr;
+		}
+	}
+
+	@media (max-width: 660px) {
+		.intro {
+			margin: 36px 0 34px;
+		}
+
+		.content-section {
+			padding: 26px 0 30px;
+		}
+
+		.entry h3,
+		.work-item h3 {
+			font-size: 22px;
+		}
+	}
+</style>

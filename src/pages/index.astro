@@ -39,6 +39,14 @@ const structuredData = {
 				'Web and graphic designer with 20+ years of experience in UX, web design, brand identity, and web projects.',
 			url: 'https://cammorgan.com/',
 			image: 'https://cammorgan.com/og-image.png',
+			worksFor: {
+				'@type': 'Organization',
+				name: 'Blue Letter Bible',
+			},
+			alumniOf: {
+				'@type': 'CollegeOrUniversity',
+				name: 'University of California, Irvine',
+			},
 			knowsAbout: [
 				'UX Design',
 				'Web Design',
@@ -106,6 +114,13 @@ Astro.csp.insertScriptHash(structuredDataHash);
 	<div class="intro">
 		<h1>Cameron Morgan</h1>
 		<p class="role">Web &amp; Graphic Designer</p>
+		<p class="bio">
+			Over 20 years crafting cross-platform brand identities, UX systems, and web projects —
+			currently designing digital tools and print campaigns at Blue Letter Bible, formerly Senior
+			Graphic Designer at Spectrum Brands HHI. <a class="bio-link" href="/about/"
+				>Experience &amp; background</a
+			>
+		</p>
 	</div>
 	<section class="projects-section" aria-labelledby="projects-heading">
 		<h2 id="projects-heading" class="section-label">Latest web projects</h2>
@@ -214,6 +229,26 @@ Astro.csp.insertScriptHash(structuredDataHash);
 		letter-spacing: -0.035em;
 		margin-top: 12px;
 		color: var(--color-sub);
+	}
+
+	.bio {
+		margin-top: 16px;
+		max-width: 64ch;
+		font-size: 16px;
+		line-height: 1.6;
+		letter-spacing: -0.008em;
+		color: var(--color-sub);
+		text-wrap: pretty;
+	}
+
+	.bio-link {
+		color: var(--color-brand);
+		white-space: nowrap;
+	}
+
+	.bio-link:hover {
+		text-decoration: underline;
+		text-underline-offset: 4px;
 	}
 
 	.projects {
