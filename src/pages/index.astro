@@ -1,6 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { quotes } from '../data/quotes';
 import seishoLight from '../assets/projects/seisho-study-light.png';
 import seishoDark from '../assets/projects/seisho-study-dark.png';
 import theochronLight from '../assets/projects/theochron-light.png';
@@ -169,8 +170,44 @@ Astro.csp.insertScriptHash(structuredDataHash);
 		font-weight: 700;
 		font-style: italic;
 		color: var(--color-brand);
+	<section class="quote-section" aria-label="Quotation">
+		<span class="quote-mark" aria-hidden="true">“</span>
+		{
+			quotes.map(({ text, author, source }, index) => (
+				<figure aria-hidden={index !== 0}>
+					<blockquote>{text}</blockquote>
+					<figcaption class="section-label">
+						{author}
+						{source && <cite> · {source}</cite>}
+					</figcaption>
+				</figure>
+			))
+		}
+	</section>
 		text-wrap: balance;
 	}
+<script>
+	const figures = document.querySelectorAll('.quote-section figure');
+	const motion = matchMedia('(prefers-reduced-motion: reduce)');
+	let current = 0;
+	let timer: number | undefined;
+
+	function updateRotation() {
+		clearInterval(timer);
+		if (motion.matches || document.hidden || figures.length < 2) return;
+
+		timer = window.setInterval(() => {
+			figures[current].ariaHidden = 'true';
+			current = (current + 1) % figures.length;
+			figures[current].ariaHidden = 'false';
+		}, 11000);
+	}
+
+	motion.addEventListener('change', updateRotation);
+	document.addEventListener('visibilitychange', updateRotation);
+	updateRotation();
+</script>
+
 
 	.role {
 		font-size: clamp(1.1875rem, 2vw, 1.5rem);
@@ -287,12 +324,73 @@ Astro.csp.insertScriptHash(structuredDataHash);
 		h1 {
 			font-size: clamp(2.375rem, 11vw, 4.25rem);
 		}
+	.quote-section {
+		display: grid;
+		text-align: center;
+		padding-bottom: clamp(2rem, 4vw, 3rem);
+	}
+
+	.quote-mark {
+		display: flex;
+		align-items: center;
+		gap: 1.25rem;
+		font: italic 700 4rem / 0.5 var(--font-serif);
+		color: var(--color-brand);
+		padding-top: 0.35em;
+	}
+
+	.quote-mark::before,
+	.quote-mark::after {
+		content: '';
+		flex: 1;
+		height: 1px;
+		background: var(--color-line);
+		transform: translateY(-0.25em);
+	}
+
+	/* Sharing a grid cell keeps the footer still as quotations change. */
+	.quote-section figure {
+		grid-area: 2 / 1;
+		place-self: center;
+		max-width: 44rem;
+	}
+
+	.quote-section figure[aria-hidden='true'] {
+		opacity: 0;
+		visibility: hidden;
+	}
+
+	.quote-section blockquote {
+		font: italic 500 clamp(1.3125rem, 2.8vw, 1.75rem) / 1.32 var(--font-serif);
+		letter-spacing: -0.012em;
+		text-wrap: balance;
+	}
+
+	.quote-section figcaption {
+		margin-top: 1rem;
+		color: var(--color-brand);
+		text-wrap: balance;
+	}
+
+	.quote-section cite {
+		font-style: normal;
+		color: var(--color-sub);
+	}
+
 
 		.projects {
 			grid-template-columns: 1fr;
 			gap: 32px;
 			margin: 16px 0 30px;
 		}
+		.quote-section figure {
+			transition: opacity 700ms ease 450ms, visibility 0s 450ms;
+		}
+
+		.quote-section figure[aria-hidden='true'] {
+			transition: opacity 450ms ease, visibility 0s 450ms;
+		}
+
 
 		.preview {
 			margin-bottom: 12px;
