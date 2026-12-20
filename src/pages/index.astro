@@ -173,11 +173,12 @@ Astro.csp.insertScriptHash(structuredDataHash);
 	<section class="quote-section" aria-label="Quotation">
 		<span class="quote-mark" aria-hidden="true">“</span>
 		{
-			quotes.map(({ text, author, source }, index) => (
+			quotes.map(({ text, author, source, translation }, index) => (
 				<figure aria-hidden={index !== 0}>
 					<blockquote>{text}</blockquote>
 					<figcaption class="section-label">
 						{author}
+						{translation && ` (${translation})`}
 						{source && <cite> · {source}</cite>}
 					</figcaption>
 				</figure>
