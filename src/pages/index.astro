@@ -90,7 +90,7 @@ Astro.csp.insertScriptHash(await hashInlineScript(structuredDataJson));
 		</p>
 	</div>
 	<section class="projects-section" aria-labelledby="projects-heading">
-		<h2 id="projects-heading" class="section-label">Latest web projects</h2>
+		<h2 id="projects-heading">Latest web projects</h2>
 		<div class="projects">
 			{
 				projects.map((project) => (
@@ -143,7 +143,7 @@ Astro.csp.insertScriptHash(await hashInlineScript(structuredDataJson));
 			quotes.map(({ text, author, source, translation }, index) => (
 				<figure aria-hidden={index !== 0}>
 					<blockquote>{text}</blockquote>
-					<figcaption class="section-label">
+					<figcaption>
 						{author}
 						{translation && ` (${translation})`}
 						{source && <cite> · {source}</cite>}
@@ -154,7 +154,7 @@ Astro.csp.insertScriptHash(await hashInlineScript(structuredDataJson));
 		<div class="quote-controls js-only">
 			<button
 				type="button"
-				class="quote-toggle section-label"
+				class="quote-toggle"
 				data-quote-toggle
 				aria-pressed="false"
 				aria-label="Pause rotating quotations"
@@ -249,40 +249,47 @@ Astro.csp.insertScriptHash(await hashInlineScript(structuredDataJson));
 		text-underline-offset: 4px;
 	}
 
+	.projects-section h2 {
+		font: 500 1rem / 1.4 var(--font-sans);
+		letter-spacing: 0.015em;
+		color: var(--color-sub);
+	}
+
 	.projects {
 		display: grid;
 		gap: 30px;
 		grid-template-columns: 1fr 1fr;
-		margin: 19px 0 42px;
+		margin: 20px 0 clamp(3rem, 6vw, 5rem);
 	}
 
 	.project-card {
 		display: grid;
 		grid-template-columns: 1fr auto;
+		align-content: start;
 		align-items: center;
 	}
 
 	.preview {
 		grid-column: 1 / -1;
-		aspect-ratio: 2.06;
+		aspect-ratio: 2.04;
 		overflow: hidden;
-		border-radius: 15px;
+		border-radius: 9px;
 		padding: 7% 7% 0;
 		margin-bottom: 16px;
 		box-shadow: inset 0 0 0 1px var(--color-card-ring);
 	}
 
 	.project-card--blue .preview {
-		background: linear-gradient(135deg, var(--color-card-blue-start), var(--color-card-blue-end));
+		background: var(--color-card-blue);
 	}
 
 	.project-card--warm .preview {
-		background: linear-gradient(135deg, var(--color-card-warm-start), var(--color-card-warm-end));
+		background: var(--color-card-warm);
 	}
 
 	.window {
 		overflow: hidden;
-		border-radius: 7px;
+		border-radius: 5px;
 		box-shadow: var(--color-window-shadow);
 	}
 
@@ -295,15 +302,14 @@ Astro.csp.insertScriptHash(await hashInlineScript(structuredDataJson));
 
 	.project-title {
 		font-family: var(--font-serif);
-		font-size: 24px;
+		font-size: 27px;
 		letter-spacing: -0.01em;
 		line-height: 1.2;
 		font-weight: 500;
 		color: var(--color-ink);
 	}
 
-	.project-card:hover .project-title,
-	.project-card:focus-visible .project-title {
+	.project-card:is(:hover, :focus-visible) .project-title {
 		color: var(--color-brand);
 	}
 
@@ -336,6 +342,7 @@ Astro.csp.insertScriptHash(await hashInlineScript(structuredDataJson));
 		font: italic 700 4rem / 0.5 var(--font-serif);
 		color: var(--color-brand);
 		padding-top: 0.35em;
+		margin-bottom: 12px;
 	}
 
 	.quote-mark::before,
@@ -351,7 +358,7 @@ Astro.csp.insertScriptHash(await hashInlineScript(structuredDataJson));
 	.quote-section figure {
 		grid-area: 2 / 1;
 		place-self: center;
-		max-width: 44rem;
+		max-width: 39rem;
 	}
 
 	.quote-section figure[aria-hidden='true'] {
@@ -360,19 +367,20 @@ Astro.csp.insertScriptHash(await hashInlineScript(structuredDataJson));
 	}
 
 	.quote-section blockquote {
-		font: italic 500 clamp(1.3125rem, 2.8vw, 1.75rem) / 1.32 var(--font-serif);
+		font: italic 500 clamp(1.5rem, 2.8vw, 1.9375rem) / 1.34 var(--font-serif);
 		letter-spacing: -0.012em;
 		text-wrap: balance;
 	}
 
 	.quote-section figcaption {
-		margin-top: 1rem;
+		margin-top: 1.125rem;
+		font: 500 1rem / 1.4 var(--font-sans);
 		color: var(--color-brand);
 		text-wrap: balance;
 	}
 
 	.quote-section cite {
-		font-style: normal;
+		font-style: italic;
 		color: var(--color-sub);
 	}
 
@@ -382,11 +390,32 @@ Astro.csp.insertScriptHash(await hashInlineScript(structuredDataJson));
 	}
 
 	.quote-toggle {
-		padding: 6px 12px;
+		display: inline-flex;
+		align-items: center;
+		gap: 7px;
+		min-height: 44px;
+		padding: 0 12px;
+		font: 500 0.875rem / 1 var(--font-sans);
+		color: var(--color-sub);
 		background: transparent;
-		border: 1px solid var(--color-line);
-		border-radius: 999px;
+		border: 0;
 		cursor: pointer;
+	}
+
+	.quote-toggle::before {
+		content: '';
+		width: 3px;
+		height: 10px;
+		box-sizing: content-box;
+		border-inline: 2px solid currentColor;
+	}
+
+	.quote-toggle[aria-pressed='true']::before {
+		width: 0;
+		height: 0;
+		border: 5px solid transparent;
+		border-left: 8px solid currentColor;
+		border-right: 0;
 	}
 
 	.quote-toggle:hover {
@@ -402,23 +431,40 @@ Astro.csp.insertScriptHash(await hashInlineScript(structuredDataJson));
 	@media (prefers-reduced-motion: no-preference) {
 		.window,
 		.arrow {
-			transition: transform 0.24s ease;
+			transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
 		}
 
 		.quote-section figure {
-			transition: opacity 700ms ease 450ms, visibility 0s 450ms;
+			transition: opacity 200ms ease-out 100ms, visibility 0s 100ms;
 		}
 
 		.quote-section figure[aria-hidden='true'] {
-			transition: opacity 450ms ease, visibility 0s 450ms;
+			transition: opacity 100ms ease-out, visibility 0s 100ms;
 		}
 
-		.project-card:hover .window,
+		.project-title {
+			transition: color 160ms ease-out;
+		}
+
+		@media (hover: hover) and (pointer: fine) {
+			.project-card:hover .window {
+				transform: translateY(-3px);
+			}
+
+			.project-card:hover .arrow {
+				transform: translate(2px, -2px);
+			}
+		}
+
+		.project-card:active .window {
+			transform: scale(0.99);
+			transition-duration: 100ms;
+		}
+
 		.project-card:focus-visible .window {
-			transform: translateY(-5px);
+			transform: translateY(-3px);
 		}
 
-		.project-card:hover .arrow,
 		.project-card:focus-visible .arrow {
 			transform: translate(2px, -2px);
 		}
@@ -446,7 +492,7 @@ Astro.csp.insertScriptHash(await hashInlineScript(structuredDataJson));
 		.projects {
 			grid-template-columns: 1fr;
 			gap: 32px;
-			margin: 16px 0 30px;
+			margin: 16px 0 48px;
 		}
 
 		.preview {
@@ -454,7 +500,7 @@ Astro.csp.insertScriptHash(await hashInlineScript(structuredDataJson));
 		}
 
 		.project-title {
-			font-size: 22px;
+			font-size: 25px;
 		}
 	}
 </style>
