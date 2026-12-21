@@ -44,13 +44,13 @@ Astro.csp.insertScriptHash(await hashInlineScript(themeInitScript));
 		<meta name="description" content={description} />
 		<meta name="author" content={site.name} />
 		<meta name="generator" content={Astro.generator} />
-		<meta name="theme-color" content="#fbfaf6" media="(prefers-color-scheme: light)" />
-		<meta name="theme-color" content="#11171e" media="(prefers-color-scheme: dark)" />
+		<meta name="theme-color" content="#fbfcff" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#0a101c" media="(prefers-color-scheme: dark)" />
 		{noindex && <meta name="robots" content="noindex, follow" />}
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<link rel="icon" href="/favicon.ico" sizes="32x32" />
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-		<Font cssVariable="--font-source-sans" preload />
+		<Font cssVariable="--font-inter" preload />
 		<Font cssVariable="--font-alegreya" preload={[{ style: 'italic' }]} />
 		{!noindex && <link rel="canonical" href={canonicalURL} />}
 		<meta property="og:site_name" content={site.name} />
