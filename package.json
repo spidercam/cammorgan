@@ -24,7 +24,7 @@
     "@astrojs/check": "^0.9.12",
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.1",
-    "html-validate": "^11.28.0",
+    "html-validate": "^11.29.0",
     "typescript": "^5.9.3",
     "wrangler": "4.173.1"
   }
