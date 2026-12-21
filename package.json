@@ -13,6 +13,7 @@
     "check": "astro check",
     "lint": "html-validate dist",
     "verify:dist": "node scripts/verify-dist.mjs",
+    "test:e2e": "playwright test",
     "verify": "pnpm check && pnpm build && pnpm lint && pnpm verify:dist",
     "deploy": "wrangler deploy",
     "astro": "astro"
@@ -22,6 +23,8 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "html-validate": "^11.28.0",
     "typescript": "^5.9.3",
     "wrangler": "4.173.1"

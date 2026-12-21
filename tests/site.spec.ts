@@ -1,0 +1,222 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+
+function stubExternalAnalytics(page: Page) {
+	return page.route('https://static.cloudflareinsights.com/**', (route) =>
+		route.fulfill({
+			status: 200,
+			contentType: 'application/javascript',
+			body: '',
+		}),
+	);
+}
+
+test.describe('layout, images, and console health', () => {
+	for (const viewport of [
+		{ name: 'mobile-320', width: 320, height: 568 },
+		{ name: 'mobile-390', width: 390, height: 844 },
+		{ name: 'desktop-1440', width: 1440, height: 900 },
+	]) {
+		test(`renders homepage and about without overflow or errors at ${viewport.name}`, async ({
+			page,
+		}) => {
+			await stubExternalAnalytics(page);
+			await page.setViewportSize({ width: viewport.width, height: viewport.height });
+
+			const errors: string[] = [];
+			page.on('pageerror', (err) => errors.push(err.message));
+			page.on('console', (msg) => {
+				if (msg.type() === 'error') errors.push(msg.text());
+			});
+
+			for (const path of ['/', '/about/', '/404.html']) {
+				await page.goto(path);
+				await page.evaluate(() => document.fonts.ready);
+
+				const overflow = await page.evaluate(
+					() => document.documentElement.scrollWidth > window.innerWidth,
+				);
+				expect(overflow, `horizontal overflow on ${path}`).toBe(false);
+
+				const brokenImages = await page.evaluate(() =>
+					[...document.images]
+						.filter((img) => !img.complete || img.naturalWidth === 0)
+						.map((img) => img.currentSrc || img.src),
+				);
+				expect(brokenImages, `broken images on ${path}`).toEqual([]);
+			}
+
+			expect(errors).toEqual([]);
+		});
+	}
+
+	test('downloads only the active theme project screenshots on initial load', async ({
+		browser,
+	}) => {
+		for (const scheme of ['light', 'dark'] as const) {
+			const context = await browser.newContext({
+				colorScheme: scheme,
+				viewport: { width: 1440, height: 900 },
+			});
+			const page = await context.newPage();
+			await stubExternalAnalytics(page);
+
+			const webpRequests: string[] = [];
+			page.on('request', (req) => {
+				const url = req.url();
+				if (url.endsWith('.webp')) webpRequests.push(url);
+			});
+
+			await page.goto('/');
+			await page.waitForLoadState('networkidle');
+
+			expect(webpRequests).toHaveLength(2);
+			for (const url of webpRequests) {
+				expect(url).toContain(`-${scheme}.`);
+			}
+
+			// Toggling theme switches to the opposite theme's screenshots.
+			await page.click('[data-theme-toggle]');
+			const opposite = scheme === 'light' ? 'dark' : 'light';
+			await expect
+				.poll(async () =>
+					page.evaluate(() =>
+						[...document.querySelectorAll<HTMLImageElement>('.preview-img')].every((img) =>
+							img.currentSrc.includes(`-${document.documentElement.dataset.theme}.`),
+						),
+					),
+				)
+				.toBe(true);
+			expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(opposite);
+
+			await context.close();
+		}
+	});
+});
+
+test.describe('theme persistence and navigation', () => {
+	test('persists manual theme choice across pages and reloads', async ({ page }) => {
+		await stubExternalAnalytics(page);
+		await page.emulateMedia({ colorScheme: 'light' });
+		await page.goto('/');
+
+		await page.click('[data-theme-toggle]');
+		await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+		await page.click('a[href="/about/"]');
+		await expect(page).toHaveURL(/\/about\/$/);
+		await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+		await page.reload();
+		await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+	});
+
+	test('serves both PDF links', async ({ request }) => {
+		for (const path of [
+			'/assets/pdfs/Cameron-Morgan_Portfolio.pdf',
+			'/assets/pdfs/Cameron-Morgan_Resume.pdf',
+		]) {
+			const res = await request.get(path);
+			expect(res.status()).toBe(200);
+			const body = await res.body();
+			expect(body.subarray(0, 5).toString('utf8')).toBe('%PDF-');
+		}
+	});
+});
+
+test.describe('keyboard, motion, quotations, and no-JS fallback', () => {
+	test('skip-to-content link moves focus to main content', async ({ page }) => {
+		await stubExternalAnalytics(page);
+		await page.goto('/');
+
+		await page.keyboard.press('Tab');
+		const skipLink = page.locator('.skip-link');
+		await expect(skipLink).toBeFocused();
+
+		await page.keyboard.press('Enter');
+		await expect(page.locator('#main-content')).toBeFocused();
+	});
+
+	test('rotates quotations and honors pause/resume control', async ({ page }) => {
+		await stubExternalAnalytics(page);
+		await page.clock.install();
+		await page.goto('/');
+
+		const firstQuote = page.locator('.quote-section figure').nth(0);
+		const secondQuote = page.locator('.quote-section figure').nth(1);
+		const toggle = page.locator('[data-quote-toggle]');
+
+		await expect(firstQuote).toHaveAttribute('aria-hidden', 'false');
+		await expect(secondQuote).toHaveAttribute('aria-hidden', 'true');
+
+		await page.clock.fastForward(11_100);
+		await expect(firstQuote).toHaveAttribute('aria-hidden', 'true');
+		await expect(secondQuote).toHaveAttribute('aria-hidden', 'false');
+
+		// Pause prevents further rotation.
+		await toggle.click();
+		await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+		await page.clock.fastForward(22_000);
+		await expect(secondQuote).toHaveAttribute('aria-hidden', 'false');
+
+		// Resume restarts rotation.
+		await toggle.click();
+		await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+		await page.clock.fastForward(11_100);
+		await expect(secondQuote).toHaveAttribute('aria-hidden', 'true');
+	});
+
+	test('respects prefers-reduced-motion for quotations', async ({ page }) => {
+		await stubExternalAnalytics(page);
+		await page.emulateMedia({ reducedMotion: 'reduce' });
+		await page.clock.install();
+		await page.goto('/');
+
+		await expect(page.locator('.quote-controls')).toBeHidden();
+		await page.clock.fastForward(25_000);
+		await expect(page.locator('.quote-section figure').nth(0)).toHaveAttribute(
+			'aria-hidden',
+			'false',
+		);
+	});
+
+	test('degrades cleanly when JavaScript is disabled', async ({ browser }) => {
+		const context = await browser.newContext({ javaScriptEnabled: false });
+		const page = await context.newPage();
+		await page.goto('/');
+
+		await expect(page.locator('html')).toHaveClass(/no-js/);
+		await expect(page.locator('[data-theme-toggle]')).toBeHidden();
+		await expect(page.locator('[data-quote-toggle]')).toBeHidden();
+		await expect(page.locator('.quote-section figure').nth(0)).toHaveAttribute(
+			'aria-hidden',
+			'false',
+		);
+
+		const brokenImages = await page.evaluate(() =>
+			[...document.images].filter((img) => !img.complete || img.naturalWidth === 0).length,
+		);
+		expect(brokenImages).toBe(0);
+
+		await context.close();
+	});
+});
+
+test.describe('axe accessibility audit', () => {
+	for (const scheme of ['light', 'dark'] as const) {
+		for (const path of ['/', '/about/', '/404.html']) {
+			test(`has zero WCAG A/AA violations on ${path} (${scheme})`, async ({ page }) => {
+				await stubExternalAnalytics(page);
+				await page.emulateMedia({ colorScheme: scheme });
+				await page.goto(path);
+				await page.evaluate(() => document.fonts.ready);
+
+				const results = await new AxeBuilder({ page })
+					.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+					.analyze();
+
+				expect(results.violations).toEqual([]);
+			});
+		}
+	}
+});

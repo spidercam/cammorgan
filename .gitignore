@@ -11,3 +11,5 @@ dist
 .astro
 .cursor
 .wrangler
+playwright-report
+test-results

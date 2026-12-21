@@ -1,5 +1,6 @@
 ---
 import { Font } from 'astro:assets';
+import { documents, hashInlineScript, site, socialLinks } from '../data/site';
 import '../styles/main.css';
 
 interface Props {
@@ -9,15 +10,14 @@ interface Props {
 }
 
 const {
-	title = 'Cameron Morgan — Web & Graphic Designer',
-	description = 'Cameron Morgan (Cam Morgan) is a web and graphic designer with 20+ years of experience in UX, web design, brand identity, and web projects.',
+	title = site.defaultTitle,
+	description = site.defaultDescription,
 	noindex = false,
 } = Astro.props;
 
 const cfBeacon = JSON.stringify({
 	token: '0a53d0f3f4224fe9955d2bcff5f37adc', // gitleaks:allow
 });
-const siteName = 'Cameron Morgan';
 const normalizedPath =
 	Astro.url.pathname === '/' || Astro.url.pathname.endsWith('/')
 		? Astro.url.pathname
@@ -25,28 +25,24 @@ const normalizedPath =
 const isHome = normalizedPath === '/';
 const isAbout = normalizedPath === '/about/';
 const canonicalURL = new URL(normalizedPath, Astro.site);
-const ogImageURL = new URL('/og-image.png', Astro.site);
+const ogImageURL = new URL(site.ogImagePath, Astro.site);
 
 const themeInitScript =
-	"(()=>{try{const t=localStorage.getItem('theme');if(t==='light'||t==='dark'){document.documentElement.dataset.theme=t;}}catch{}})();";
-const themeInitDigest = new Uint8Array(
-	await crypto.subtle.digest('SHA-256', new TextEncoder().encode(themeInitScript)),
-);
-const themeInitHash: `sha256-${string}` = `sha256-${btoa(String.fromCharCode(...themeInitDigest))}`;
+	"(()=>{const r=document.documentElement;r.classList.remove('no-js');try{const t=localStorage.getItem('theme');if(t==='light'||t==='dark'){r.dataset.theme=t;}}catch{}})();";
 if (!Astro.csp) {
 	throw new Error('CSP is required so the theme script can be hashed');
 }
-Astro.csp.insertScriptHash(themeInitHash);
+Astro.csp.insertScriptHash(await hashInlineScript(themeInitScript));
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" class="no-js">
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<title>{title}</title>
 		<meta name="description" content={description} />
-		<meta name="author" content="Cameron Morgan" />
+		<meta name="author" content={site.name} />
 		<meta name="generator" content={Astro.generator} />
 		<meta name="theme-color" content="#fbfcff" media="(prefers-color-scheme: light)" />
 		<meta name="theme-color" content="#0a101c" media="(prefers-color-scheme: dark)" />
@@ -55,9 +51,9 @@ Astro.csp.insertScriptHash(themeInitHash);
 		<link rel="icon" href="/favicon.ico" sizes="32x32" />
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 		<Font cssVariable="--font-inter" preload />
-		<Font cssVariable="--font-alegreya" preload />
+		<Font cssVariable="--font-alegreya" preload={[{ style: 'italic' }]} />
 		{!noindex && <link rel="canonical" href={canonicalURL} />}
-		<meta property="og:site_name" content={siteName} />
+		<meta property="og:site_name" content={site.name} />
 		<meta property="og:locale" content="en_US" />
 		<meta property="og:title" content={title} />
 		<meta property="og:description" content={description} />
@@ -67,37 +63,42 @@ Astro.csp.insertScriptHash(themeInitHash);
 		<meta property="og:image:type" content="image/png" />
 		<meta property="og:image:width" content="1200" />
 		<meta property="og:image:height" content="630" />
-		<meta property="og:image:alt" content="Cameron Morgan — Web & Graphic Designer" />
+		<meta property="og:image:alt" content={site.ogImageAlt} />
 		<meta name="twitter:card" content="summary_large_image" />
 		<meta name="twitter:title" content={title} />
 		<meta name="twitter:description" content={description} />
 		<meta name="twitter:image" content={ogImageURL} />
-		<meta name="twitter:image:alt" content="Cameron Morgan — Web & Graphic Designer" />
+		<meta name="twitter:image:alt" content={site.ogImageAlt} />
 		<script is:inline set:html={themeInitScript} />
 		<slot name="head" />
 	</head>
 	<body>
+		<a class="skip-link" href="#main-content">Skip to content</a>
 		<canvas class="cursor-aura" data-cursor-aura aria-hidden="true"></canvas>
 		<header class="site-header">
 			{
 				!isHome && (
 					<a class="site-brand" href="/">
-						Cameron Morgan
+						{site.name}
 					</a>
 				)
 			}
 			<nav class="header-nav" aria-label="Primary">
 				<a href="/about/" aria-current={isAbout ? 'page' : undefined}>About</a>
-				<a href="/assets/pdfs/Cameron-Morgan_Portfolio.pdf" type="application/pdf"
-					>Portfolio<span class="visually-hidden"> (PDF, 2 MB)</span></a
+				<a href={documents.portfolio.href} type="application/pdf"
+					>{documents.portfolio.label}<span class="visually-hidden">
+						({documents.portfolio.sizeHint})</span
+					></a
 				>
-				<a href="/assets/pdfs/Cameron-Morgan_Resume.pdf" type="application/pdf"
-					>Resume/CV<span class="visually-hidden"> (PDF, 212 KB)</span></a
+				<a href={documents.resume.href} type="application/pdf"
+					>{documents.resume.label}<span class="visually-hidden">
+						({documents.resume.sizeHint})</span
+					></a
 				>
 			</nav>
 			<button
 				type="button"
-				class="theme-toggle"
+				class="theme-toggle js-only"
 				data-theme-toggle
 				aria-label="Switch theme"
 			>
@@ -126,214 +127,23 @@ Astro.csp.insertScriptHash(themeInitHash);
 				</svg>
 			</button>
 		</header>
-		<main class="site-main">
+		<main id="main-content" class="site-main" tabindex="-1">
 			<slot />
 		</main>
 		<footer class="site-footer">
 			<h2 class="section-label">Elsewhere</h2>
 			<nav class="footer-nav" aria-label="Social">
-				<a href="https://github.com/spidercam" rel="me">GitHub</a>
-				<a href="https://www.linkedin.com/in/cammorgan/" rel="me">LinkedIn</a>
-				<a href="https://dribbble.com/spidercam" rel="me">Dribbble</a>
-				<a href="https://inktowonder.substack.com/" rel="me">Substack</a>
+				{
+					socialLinks.map((link) => (
+						<a href={link.href} rel="me">
+							{link.label}
+						</a>
+					))
+				}
 			</nav>
 		</footer>
 		<script>
-			const toggle = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
-			const root = document.documentElement;
-			const media = window.matchMedia('(prefers-color-scheme: dark)');
-
-			const isDark = () => {
-				const explicit = root.dataset.theme;
-				return explicit === 'dark' || (!explicit && media.matches);
-			};
-
-			const syncButton = () => {
-				if (!toggle) return;
-				toggle.setAttribute(
-					'aria-label',
-					isDark() ? 'Switch to light mode' : 'Switch to dark mode',
-				);
-			};
-
-			// Subtle desktop cursor-following ambient aura (canvas avoids inline style CSP issues).
-			const canvas = document.querySelector<HTMLCanvasElement>('[data-cursor-aura]');
-			const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
-			const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-			let requestAuraFrame = () => {};
-
-			if (canvas) {
-				const ctx = canvas.getContext('2d');
-				if (ctx) {
-					const scale = 0.5;
-					let width = 0;
-					let height = 0;
-					let targetX = 0;
-					let targetY = 0;
-					let leadX = 0;
-					let leadY = 0;
-					let trailX = 0;
-					let trailY = 0;
-					let alpha = 0;
-					let targetAlpha = 0;
-					let initialized = false;
-					let rafId = 0;
-
-					const resize = () => {
-						width = window.innerWidth;
-						height = window.innerHeight;
-						canvas.width = Math.max(1, Math.round(width * scale));
-						canvas.height = Math.max(1, Math.round(height * scale));
-						ctx.setTransform(scale, 0, 0, scale, 0, 0);
-					};
-
-					const draw = () => {
-						rafId = 0;
-						if (!finePointer.matches || reducedMotion.matches) {
-							ctx.clearRect(0, 0, width, height);
-							alpha = 0;
-							return;
-						}
-
-						leadX += (targetX - leadX) * 0.1;
-						leadY += (targetY - leadY) * 0.1;
-						trailX += (targetX - trailX) * 0.045;
-						trailY += (targetY - trailY) * 0.045;
-						alpha += (targetAlpha - alpha) * 0.08;
-
-						ctx.clearRect(0, 0, width, height);
-
-						if (alpha > 0.003) {
-							const dark = isDark();
-
-							// Secondary slower halo for a soft, fluid drift.
-							const outerRadius = Math.min(460, Math.max(300, width * 0.34));
-							const outer = ctx.createRadialGradient(
-								trailX,
-								trailY,
-								0,
-								trailX,
-								trailY,
-								outerRadius,
-							);
-							if (dark) {
-								outer.addColorStop(0, `rgba(92, 206, 224, ${0.095 * alpha})`);
-								outer.addColorStop(0.5, `rgba(116, 128, 255, ${0.045 * alpha})`);
-								outer.addColorStop(1, 'rgba(116, 128, 255, 0)');
-							} else {
-								outer.addColorStop(0, `rgba(114, 218, 226, ${0.14 * alpha})`);
-								outer.addColorStop(0.5, `rgba(136, 146, 255, ${0.055 * alpha})`);
-								outer.addColorStop(1, 'rgba(136, 146, 255, 0)');
-							}
-							ctx.fillStyle = outer;
-							ctx.fillRect(0, 0, width, height);
-
-							// Primary signature-blue glow closest to the pointer.
-							const innerRadius = Math.min(340, Math.max(220, width * 0.24));
-							const inner = ctx.createRadialGradient(
-								leadX,
-								leadY,
-								0,
-								leadX,
-								leadY,
-								innerRadius,
-							);
-							if (dark) {
-								inner.addColorStop(0, `rgba(104, 174, 255, ${0.17 * alpha})`);
-								inner.addColorStop(0.45, `rgba(54, 128, 232, ${0.075 * alpha})`);
-								inner.addColorStop(1, 'rgba(54, 128, 232, 0)');
-							} else {
-								inner.addColorStop(0, `rgba(48, 134, 245, ${0.14 * alpha})`);
-								inner.addColorStop(0.45, `rgba(88, 166, 255, ${0.06 * alpha})`);
-								inner.addColorStop(1, 'rgba(88, 166, 255, 0)');
-							}
-							ctx.fillStyle = inner;
-							ctx.fillRect(0, 0, width, height);
-						}
-
-						const moving =
-							Math.abs(targetX - leadX) > 0.3 ||
-							Math.abs(targetY - leadY) > 0.3 ||
-							Math.abs(targetX - trailX) > 0.3 ||
-							Math.abs(targetY - trailY) > 0.3 ||
-							Math.abs(targetAlpha - alpha) > 0.003;
-
-						if (moving) {
-							rafId = window.requestAnimationFrame(draw);
-						}
-					};
-
-					requestAuraFrame = () => {
-						if (!rafId && finePointer.matches && !reducedMotion.matches) {
-							rafId = window.requestAnimationFrame(draw);
-						}
-					};
-
-					resize();
-					window.addEventListener('resize', () => {
-						resize();
-						if (alpha > 0.003) requestAuraFrame();
-					});
-
-					window.addEventListener(
-						'pointermove',
-						(event) => {
-							if (event.pointerType === 'touch' || !finePointer.matches || reducedMotion.matches) {
-								return;
-							}
-							targetX = event.clientX;
-							targetY = event.clientY;
-							if (!initialized) {
-								leadX = targetX;
-								leadY = targetY;
-								trailX = targetX;
-								trailY = targetY;
-								initialized = true;
-							}
-							targetAlpha = 1;
-							requestAuraFrame();
-						},
-						{ passive: true },
-					);
-
-					const fadeOut = () => {
-						targetAlpha = 0;
-						requestAuraFrame();
-					};
-
-					document.documentElement.addEventListener('pointerleave', fadeOut);
-					window.addEventListener('blur', fadeOut);
-
-					const handleCapabilityChange = () => {
-						if (!finePointer.matches || reducedMotion.matches) {
-							targetAlpha = 0;
-							alpha = 0;
-							ctx.clearRect(0, 0, width, height);
-						}
-					};
-					finePointer.addEventListener('change', handleCapabilityChange);
-					reducedMotion.addEventListener('change', handleCapabilityChange);
-				}
-			}
-
-			syncButton();
-
-			toggle?.addEventListener('click', () => {
-				const next = isDark() ? 'light' : 'dark';
-				root.dataset.theme = next;
-				try {
-					localStorage.setItem('theme', next);
-				} catch {
-					// Ignore storage restrictions (e.g. private browsing).
-				}
-				syncButton();
-				requestAuraFrame();
-			});
-
-			media.addEventListener('change', () => {
-				syncButton();
-				requestAuraFrame();
-			});
+			import '../scripts/theme';
 		</script>
 		<script
 			is:inline
@@ -366,6 +176,10 @@ Astro.csp.insertScriptHash(themeInitHash);
 	.site-footer {
 		width: var(--page-width);
 		margin-inline: auto;
+	}
+
+	.site-main:focus {
+		outline: none;
 	}
 
 	.site-header,

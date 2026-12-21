@@ -54,6 +54,9 @@ jobs:
       - name: Verify build assets
         run: pnpm verify:dist
 
+      - name: Browser and accessibility tests
+        run: pnpm test:e2e
+
       - name: Check links
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:

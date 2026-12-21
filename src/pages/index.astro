@@ -1,88 +1,59 @@
 ---
-import { Image } from 'astro:assets';
+import { getImage } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { quotes } from '../data/quotes';
-import seishoLight from '../assets/projects/seisho-study-light.png';
-import seishoDark from '../assets/projects/seisho-study-dark.png';
-import theochronLight from '../assets/projects/theochron-light.png';
-import theochronDark from '../assets/projects/theochron-dark.png';
+import { createPersonJsonLd, featuredProjects, hashInlineScript, site } from '../data/site';
 
-const projects = [
-	{
-		name: 'Seisho Study',
-		description: 'Read the Bible in classical Japanese and English.',
-		href: 'https://www.seishostudy.org/',
-		tone: 'blue',
-		lightImage: seishoLight,
-		darkImage: seishoDark,
-	},
-	{
-		name: 'Theochron',
-		description: 'Explore Christian doctrine across traditions.',
-		href: 'https://www.theochron.com/',
-		tone: 'warm',
-		lightImage: theochronLight,
-		darkImage: theochronDark,
-	},
-] as const;
+const previewWidths = [480, 720, 960];
+const previewSizes = '(max-width: 660px) 76vw, (max-width: 980px) 38vw, 410px';
+
+const projects = await Promise.all(
+	featuredProjects.map(async (project) => {
+		const [light, dark] = await Promise.all([
+			getImage({
+				src: project.lightImage,
+				width: 960,
+				widths: previewWidths,
+				format: 'webp',
+				quality: 85,
+			}),
+			getImage({
+				src: project.darkImage,
+				width: 960,
+				widths: previewWidths,
+				format: 'webp',
+				quality: 85,
+			}),
+		]);
+		return { ...project, light, dark };
+	}),
+);
 
 const structuredData = {
 	'@context': 'https://schema.org',
 	'@graph': [
-		{
-			'@type': 'Person',
-			'@id': 'https://cammorgan.com/#person',
-			name: 'Cameron Morgan',
-			alternateName: 'Cam Morgan',
-			jobTitle: 'Web & Graphic Designer',
-			description:
-				'Web and graphic designer with 20+ years of experience in UX, web design, brand identity, and web projects.',
-			url: 'https://cammorgan.com/',
-			image: 'https://cammorgan.com/og-image.png',
-			worksFor: {
-				'@type': 'Organization',
-				name: 'Blue Letter Bible',
-			},
-			alumniOf: {
-				'@type': 'CollegeOrUniversity',
-				name: 'University of California, Irvine',
-			},
-			knowsAbout: [
-				'UX Design',
-				'Web Design',
-				'Graphic Design',
-				'Brand Identity',
-				'UI Design',
-			],
-			sameAs: [
-				'https://github.com/spidercam',
-				'https://www.linkedin.com/in/cammorgan/',
-				'https://dribbble.com/spidercam',
-				'https://inktowonder.substack.com/',
-			],
-		},
+		createPersonJsonLd(),
 		{
 			'@type': 'WebSite',
-			'@id': 'https://cammorgan.com/#website',
-			name: 'Cameron Morgan',
-			alternateName: 'Cam Morgan',
-			url: 'https://cammorgan.com/',
-			description:
-				'Personal portfolio of Cameron Morgan (Cam Morgan), web and graphic designer.',
+			'@id': `${site.url}/#website`,
+			name: site.name,
+			alternateName: site.alternateName,
+			url: `${site.url}/`,
+			description: `Personal portfolio of ${site.name} (${site.alternateName}), web and graphic designer.`,
 			inLanguage: 'en',
-			publisher: { '@id': 'https://cammorgan.com/#person' },
+			publisher: { '@id': `${site.url}/#person` },
 		},
 		{
 			'@type': 'ProfilePage',
-			'@id': 'https://cammorgan.com/#webpage',
-			url: 'https://cammorgan.com/',
-			name: 'Cameron Morgan — Web & Graphic Designer',
-			isPartOf: { '@id': 'https://cammorgan.com/#website' },
-			mainEntity: { '@id': 'https://cammorgan.com/#person' },
+			'@id': `${site.url}/#webpage`,
+			url: `${site.url}/`,
+			name: site.defaultTitle,
+			isPartOf: { '@id': `${site.url}/#website` },
+			mainEntity: { '@id': `${site.url}/#person` },
 		},
 		{
 			'@type': 'ItemList',
-			name: 'Latest web projects by Cameron Morgan',
+			name: `Latest web projects by ${site.name}`,
 			numberOfItems: projects.length,
 			itemListElement: projects.map((project, index) => ({
 				'@type': 'ListItem',
@@ -90,35 +61,31 @@ const structuredData = {
 				item: {
 					'@type': 'WebSite',
 					name: project.name,
-					description: project.description,
+					description: project.shortDescription,
 					url: project.href,
-					creator: { '@id': 'https://cammorgan.com/#person' },
+					creator: { '@id': `${site.url}/#person` },
 				},
 			})),
 		},
 	],
 };
 const structuredDataJson = JSON.stringify(structuredData);
-const structuredDataDigest = new Uint8Array(
-	await crypto.subtle.digest('SHA-256', new TextEncoder().encode(structuredDataJson)),
-);
-const structuredDataHash: `sha256-${string}` = `sha256-${btoa(String.fromCharCode(...structuredDataDigest))}`;
 if (!Astro.csp) {
 	throw new Error('CSP is required so the JSON-LD script can be hashed');
 }
-Astro.csp.insertScriptHash(structuredDataHash);
+Astro.csp.insertScriptHash(await hashInlineScript(structuredDataJson));
 ---
 
 <BaseLayout>
 	<script slot="head" type="application/ld+json" is:inline set:html={structuredDataJson} />
 	<div class="intro">
-		<h1>Cameron Morgan</h1>
-		<p class="role">Web &amp; Graphic Designer</p>
+		<h1>{site.name}</h1>
+		<p class="role">{site.jobTitle}</p>
 		<p class="bio">
 			Over 20 years crafting cross-platform brand identities, UX systems, and web projects.
 			Currently designing digital tools and print campaigns at <a
 				class="bio-link"
-				href="https://www.blueletterbible.org/">Blue Letter Bible</a
+				href={site.employer.url}>{site.employer.name}</a
 			>.
 		</p>
 	</div>
@@ -130,26 +97,26 @@ Astro.csp.insertScriptHash(structuredDataHash);
 					<a class={`project-card project-card--${project.tone}`} href={project.href}>
 						<div class="preview">
 							<div class="window">
-								<Image
-									src={project.lightImage}
-									alt=""
-									width={960}
-									format="webp"
-									quality={85}
-									class="theme-light-only preview-img"
-									loading="eager"
-									decoding="async"
-								/>
-								<Image
-									src={project.darkImage}
-									alt=""
-									width={960}
-									format="webp"
-									quality={85}
-									class="theme-dark-only preview-img"
-									loading="eager"
-									decoding="async"
-								/>
+								<picture>
+									<source
+										data-theme-source="dark"
+										media="(prefers-color-scheme: dark)"
+										srcset={project.dark.srcSet.attribute}
+										sizes={previewSizes}
+										type="image/webp"
+									/>
+									<img
+										src={project.light.src}
+										srcset={project.light.srcSet.attribute}
+										sizes={previewSizes}
+										width={project.light.attributes.width}
+										height={project.light.attributes.height}
+										alt=""
+										class="preview-img"
+										loading="eager"
+										decoding="async"
+									/>
+								</picture>
 							</div>
 						</div>
 						<span class="project-title">{project.name}</span>
@@ -164,7 +131,7 @@ Astro.csp.insertScriptHash(structuredDataHash);
 						>
 							<path d="M3 13 13 3M3 3h10v10" />
 						</svg>
-						<span class="project-description">{project.description}</span>
+						<span class="project-description">{project.shortDescription}</span>
 					</a>
 				))
 			}
@@ -184,18 +151,41 @@ Astro.csp.insertScriptHash(structuredDataHash);
 				</figure>
 			))
 		}
+		<div class="quote-controls js-only">
+			<button
+				type="button"
+				class="quote-toggle section-label"
+				data-quote-toggle
+				aria-pressed="false"
+				aria-label="Pause rotating quotations"
+			>
+				Pause
+			</button>
+		</div>
 	</section>
 </BaseLayout>
 
 <script>
-	const figures = document.querySelectorAll('.quote-section figure');
+	const figures = document.querySelectorAll<HTMLElement>('.quote-section figure');
+	const toggle = document.querySelector<HTMLButtonElement>('[data-quote-toggle]');
 	const motion = matchMedia('(prefers-reduced-motion: reduce)');
 	let current = 0;
+	let paused = false;
 	let timer: number | undefined;
+
+	function syncToggle() {
+		if (!toggle) return;
+		toggle.setAttribute('aria-pressed', String(paused));
+		toggle.setAttribute(
+			'aria-label',
+			paused ? 'Resume rotating quotations' : 'Pause rotating quotations',
+		);
+		toggle.textContent = paused ? 'Resume' : 'Pause';
+	}
 
 	function updateRotation() {
 		clearInterval(timer);
-		if (motion.matches || document.hidden || figures.length < 2) return;
+		if (paused || motion.matches || document.hidden || figures.length < 2) return;
 
 		timer = window.setInterval(() => {
 			figures[current].ariaHidden = 'true';
@@ -204,8 +194,15 @@ Astro.csp.insertScriptHash(structuredDataHash);
 		}, 11000);
 	}
 
+	toggle?.addEventListener('click', () => {
+		paused = !paused;
+		syncToggle();
+		updateRotation();
+	});
+
 	motion.addEventListener('change', updateRotation);
 	document.addEventListener('visibilitychange', updateRotation);
+	syncToggle();
 	updateRotation();
 </script>
 
@@ -290,6 +287,7 @@ Astro.csp.insertScriptHash(structuredDataHash);
 	}
 
 	.preview-img {
+		display: block;
 		width: 100%;
 		height: auto;
 		vertical-align: top;
@@ -376,6 +374,29 @@ Astro.csp.insertScriptHash(structuredDataHash);
 	.quote-section cite {
 		font-style: normal;
 		color: var(--color-sub);
+	}
+
+	.quote-controls {
+		margin-top: 0.75rem;
+		justify-self: center;
+	}
+
+	.quote-toggle {
+		padding: 6px 12px;
+		background: transparent;
+		border: 1px solid var(--color-line);
+		border-radius: 999px;
+		cursor: pointer;
+	}
+
+	.quote-toggle:hover {
+		color: var(--color-brand);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.quote-controls {
+			display: none;
+		}
 	}
 
 	@media (prefers-reduced-motion: no-preference) {

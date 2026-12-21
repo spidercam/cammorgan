@@ -32,3 +32,7 @@ run = "pnpm lint"
 [tasks.verify]
 description = "Run check, build, lint, and dist verification"
 run = "pnpm verify"
+
+[tasks."test:e2e"]
+description = "Run Playwright browser and accessibility tests"
+run = "pnpm test:e2e"
