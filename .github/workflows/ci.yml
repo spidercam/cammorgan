@@ -64,12 +64,15 @@ jobs:
           # inktowonder.substack.com answers GitHub Actions with 403, so it is
           # excluded here and checked on its own in the next step. Lychee 0.24.2
           # cannot accept a status code for one host.
+          # www.blueletterbible.org intermittently drops/times out requests from
+          # GitHub Actions runner IPs, so it is excluded here.
           args: >-
             --no-progress
             --root-dir ${{ github.workspace }}/dist
             --accept '100..=103,200..=299,429,999'
             --exclude '^https://(www\.)?cammorgan\.com'
             --exclude '^https://inktowonder\.substack\.com/?$'
+            --exclude '^https://www\.blueletterbible\.org/?$'
             'dist/**/*.html'
           jobSummary: true
 
