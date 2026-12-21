@@ -1,11 +1,13 @@
 import { defineConfig } from '@playwright/test';
 
+const isCI = Boolean((globalThis as { process?: { env?: { CI?: string } } }).process?.env?.CI);
+
 export default defineConfig({
 	testDir: './tests',
 	fullyParallel: true,
-	forbidOnly: !!process.env.CI,
-	retries: process.env.CI ? 1 : 0,
-	reporter: process.env.CI ? [['github'], ['list']] : 'list',
+	forbidOnly: isCI,
+	retries: isCI ? 1 : 0,
+	reporter: isCI ? [['github'], ['list']] : 'list',
 	use: {
 		baseURL: 'http://127.0.0.1:4322',
 		channel: 'chrome',

@@ -76,7 +76,7 @@ Stop and ask only when you can't continue without me, or before anything destruc
 
 - **Astro + HTML + CSS only.** React, Tailwind, CSS Modules, SCSS, and similar were removed on purpose. Do not re-add them unless the user explicitly asks.
 - Put global styles in `src/styles/main.css` using the existing layers. Page-specific styles go in a scoped `<style>` block in that page. Do not introduce a second styling system.
-- Keep the homepage a simple landing page (name + nav links). Do not invent extra sections, analytics, or content.
+- Keep the homepage focused on the existing sections (intro, featured web projects, and quotations). Do not invent extra sections, third-party analytics, or unrequested content.
 - Load no unnecessary third-party origins. Fonts come from the Astro `fonts` config; the CSP (`astro.config.mjs` meta and `public/_headers`) must stay strict, with no `'unsafe-inline'`, allowing only Cloudflare Web Analytics (`static.cloudflareinsights.com` / `cloudflareinsights.com`).
 - If you add a public page, add it to `public/sitemap.xml`. If a PDF changes size noticeably, update its hint text in `src/data/site.ts`.
 - Preserve `public/assets/pdfs/Cameron-Morgan_Portfolio.pdf` and `public/assets/pdfs/Cameron-Morgan_Resume.pdf`. CI fails if they are missing from `dist/`.

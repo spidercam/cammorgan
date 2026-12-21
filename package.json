@@ -15,8 +15,7 @@
     "verify:dist": "node scripts/verify-dist.mjs",
     "test:e2e": "playwright test",
     "verify": "pnpm check && pnpm build && pnpm lint && pnpm verify:dist",
-    "deploy": "wrangler deploy",
-    "astro": "astro"
+    "deploy": "wrangler deploy"
   },
   "dependencies": {
     "astro": "^7.5.0"
