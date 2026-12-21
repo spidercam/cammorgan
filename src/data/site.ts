@@ -5,7 +5,7 @@ import theochronDark from '../assets/projects/theochron-dark.png';
 import theochronLight from '../assets/projects/theochron-light.png';
 
 export const site = {
-	url: 'https://cammorgan.com',
+	url: 'https://www.cammorgan.com',
 	name: 'Cameron Morgan',
 	alternateName: 'Cam Morgan',
 	jobTitle: 'Web & Graphic Designer',
