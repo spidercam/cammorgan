@@ -61,7 +61,7 @@ This repo is a personal site. Feature branches and agent PRs add noise. Pushes t
 | `src/styles/main.css` | Global styles (`@layer reset, tokens, base, utilities`) |
 | `tests/site.spec.ts` | Playwright browser regression and axe WCAG A/AA accessibility tests |
 | `public/` | Static files copied as-is (favicons, OG image, PDFs, `robots.txt`, `sitemap.xml`) |
-| `astro.config.mjs` | Astro config: `site`, self-hosted Inter & Alegreya (`fonts`), hash-based CSP meta (`security.csp`) |
+| `astro.config.mjs` | Astro config: `site`, self-hosted Source Sans 3 & Alegreya (`fonts`), hash-based CSP meta (`security.csp`) |
 | `wrangler.jsonc` | Workers static-assets config (`dist/`, `404-page`, `www` route, empty `previews` block for branch builds) |
 | `public/_headers` | Security and cache headers for the Worker (copied into `dist/`) |
 | `mise.toml` / `mise.lock` / `.node-version` | Tool requests, resolved lock, and the Node major for Workers Builds |

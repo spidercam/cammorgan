@@ -27,23 +27,21 @@
 		color-scheme: light dark;
 
 		/* Set by the Astro fonts config; includes metric-matched fallbacks. */
-		--font-sans: var(--font-inter);
+		--font-sans: var(--font-source-sans);
 		--font-serif: var(--font-alegreya);
 		--font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-		--color-paper: #fbfcff;
-		--color-brand: #0f5eb0;
+		--color-paper: #fbfaf6;
+		--color-brand: #15579a;
 		--color-ink: #0f1e32;
 		--color-sub: #4b5f76;
 		--color-line: rgb(21 61 100 / 0.18);
 
-		--color-card-blue-start: #cbdfff;
-		--color-card-blue-end: #96baf2;
-		--color-card-warm-start: #f3e7d5;
-		--color-card-warm-end: #dec1a2;
+		--color-card-blue: #dce6ef;
+		--color-card-warm: #eae3d6;
 		--color-card-ring: rgb(54 90 138 / 0.08);
 		--color-window-shadow:
-			0 10px 32px rgb(13 40 73 / 0.22),
+			0 8px 24px rgb(13 40 73 / 0.13),
 			0 2px 5px rgb(16 36 56 / 0.08);
 
 		--page-width: min(90%, 980px);
@@ -55,16 +53,14 @@
 
 	@media (prefers-color-scheme: dark) {
 		:root:not([data-theme='light']) {
-			--color-paper: #0a101c;
+			--color-paper: #11171e;
 			--color-brand: #88bfff;
 			--color-ink: #f2f6ff;
 			--color-sub: #b4c3da;
 			--color-line: rgb(198 226 255 / 0.21);
 
-			--color-card-blue-start: #38558a;
-			--color-card-blue-end: #233358;
-			--color-card-warm-start: #805a47;
-			--color-card-warm-end: #473629;
+			--color-card-blue: #27384c;
+			--color-card-warm: #403932;
 			--color-card-ring: rgb(198 226 255 / 0.1);
 		}
 	}
@@ -72,16 +68,14 @@
 	:root[data-theme='dark'] {
 		color-scheme: dark;
 
-		--color-paper: #0a101c;
+		--color-paper: #11171e;
 		--color-brand: #88bfff;
 		--color-ink: #f2f6ff;
 		--color-sub: #b4c3da;
 		--color-line: rgb(198 226 255 / 0.21);
 
-		--color-card-blue-start: #38558a;
-		--color-card-blue-end: #233358;
-		--color-card-warm-start: #805a47;
-		--color-card-warm-end: #473629;
+		--color-card-blue: #27384c;
+		--color-card-warm: #403932;
 		--color-card-ring: rgb(198 226 255 / 0.1);
 	}
 }
@@ -97,25 +91,13 @@
 		-webkit-font-smoothing: antialiased;
 	}
 
-	body::before {
-		content: '';
-		position: fixed;
-		inset: 0;
-		z-index: -2;
-		pointer-events: none;
-		background:
-			radial-gradient(ellipse 55% 65% at 15% 12%, rgb(87 155 255 / 0.33), transparent),
-			radial-gradient(ellipse 47% 52% at 65% 0%, rgb(146 236 233 / 0.28), transparent),
-			radial-gradient(ellipse 44% 44% at 98% 86%, rgb(144 130 255 / 0.15), transparent);
-	}
-
 	body::after {
 		content: '';
 		position: fixed;
 		inset: 0;
 		z-index: 3;
 		pointer-events: none;
-		opacity: 0.066;
+		opacity: 0.035;
 		background-image: url('/assets/images/noise.svg');
 	}
 
