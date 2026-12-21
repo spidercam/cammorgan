@@ -7,8 +7,8 @@ export default defineConfig({
   fonts: [
     {
       provider: fontProviders.google(),
-      name: 'Source Sans 3',
-      cssVariable: '--font-source-sans',
+      name: 'Inter',
+      cssVariable: '--font-inter',
       weights: [400, 500],
       styles: ['normal'],
       subsets: ['latin'],
