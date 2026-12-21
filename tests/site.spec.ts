@@ -71,9 +71,9 @@ test.describe('layout, images, and console health', () => {
 			await page.waitForLoadState('networkidle');
 
 			expect(webpRequests).toHaveLength(3);
-			expect(webpRequests).toContain(new URL('/sheen.webp', page.url()).href);
+			expect(webpRequests).toContain(new URL('/assets/images/sheen.webp', page.url()).href);
 			for (const url of webpRequests) {
-				if (url.endsWith('/sheen.webp')) continue;
+				if (url.endsWith('/assets/images/sheen.webp')) continue;
 				expect(url).toContain(`-${scheme}.`);
 			}
 

@@ -5,7 +5,7 @@ const media = window.matchMedia('(prefers-color-scheme: dark)');
 const toggle = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
 const darkSources = document.querySelectorAll<HTMLSourceElement>('source[data-theme-source="dark"]');
 
-export function isDarkTheme(): boolean {
+function isDarkTheme(): boolean {
 	const explicit = root.dataset.theme;
 	return explicit === 'dark' || (!explicit && media.matches);
 }

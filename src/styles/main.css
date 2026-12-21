@@ -31,17 +31,17 @@
 		--font-serif: var(--font-alegreya);
 		--font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-		--color-paper: #fbfcff;
-		--color-brand: #0f5eb0;
-		--color-ink: #0f1e32;
-		--color-sub: #4b5f76;
-		--color-line: rgb(21 61 100 / 0.18);
+		--color-paper: light-dark(#fbfcff, #0a101c);
+		--color-brand: light-dark(#0f5eb0, #88bfff);
+		--color-ink: light-dark(#0f1e32, #f2f6ff);
+		--color-sub: light-dark(#4b5f76, #b4c3da);
+		--color-line: light-dark(rgb(21 61 100 / 0.18), rgb(198 226 255 / 0.21));
 
-		--color-card-blue-start: #cbdfff;
-		--color-card-blue-end: #96baf2;
-		--color-card-warm-start: #f3e7d5;
-		--color-card-warm-end: #dec1a2;
-		--color-card-ring: rgb(54 90 138 / 0.08);
+		--color-card-blue-start: light-dark(#cbdfff, #38558a);
+		--color-card-blue-end: light-dark(#96baf2, #233358);
+		--color-card-warm-start: light-dark(#f3e7d5, #805a47);
+		--color-card-warm-end: light-dark(#dec1a2, #473629);
+		--color-card-ring: light-dark(rgb(54 90 138 / 0.08), rgb(198 226 255 / 0.1));
 		--color-window-shadow:
 			0 10px 32px rgb(13 40 73 / 0.22),
 			0 2px 5px rgb(16 36 56 / 0.08);
@@ -53,36 +53,8 @@
 		color-scheme: light;
 	}
 
-	@media (prefers-color-scheme: dark) {
-		:root:not([data-theme='light']) {
-			--color-paper: #0a101c;
-			--color-brand: #88bfff;
-			--color-ink: #f2f6ff;
-			--color-sub: #b4c3da;
-			--color-line: rgb(198 226 255 / 0.21);
-
-			--color-card-blue-start: #38558a;
-			--color-card-blue-end: #233358;
-			--color-card-warm-start: #805a47;
-			--color-card-warm-end: #473629;
-			--color-card-ring: rgb(198 226 255 / 0.1);
-		}
-	}
-
 	:root[data-theme='dark'] {
 		color-scheme: dark;
-
-		--color-paper: #0a101c;
-		--color-brand: #88bfff;
-		--color-ink: #f2f6ff;
-		--color-sub: #b4c3da;
-		--color-line: rgb(198 226 255 / 0.21);
-
-		--color-card-blue-start: #38558a;
-		--color-card-blue-end: #233358;
-		--color-card-warm-start: #805a47;
-		--color-card-warm-end: #473629;
-		--color-card-ring: rgb(198 226 255 / 0.1);
 	}
 }
 
