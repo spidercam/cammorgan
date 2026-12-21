@@ -70,8 +70,10 @@ test.describe('layout, images, and console health', () => {
 			await page.goto('/');
 			await page.waitForLoadState('networkidle');
 
-			expect(webpRequests).toHaveLength(2);
+			expect(webpRequests).toHaveLength(3);
+			expect(webpRequests).toContain(new URL('/sheen.webp', page.url()).href);
 			for (const url of webpRequests) {
+				if (url.endsWith('/sheen.webp')) continue;
 				expect(url).toContain(`-${scheme}.`);
 			}
 
