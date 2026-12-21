@@ -1,5 +1,12 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import {
+	createPersonJsonLd,
+	documents,
+	featuredProjects,
+	hashInlineScript,
+	site,
+} from '../data/site';
 
 const experience = [
 	{
@@ -24,21 +31,20 @@ const experience = [
 	},
 ] as const;
 
-const selectedWork = [
-	{
-		title: 'Seisho Study',
+interface WorkItem {
+	title: string;
+	meta: string;
+	href?: string;
+	summary: string;
+}
+
+const selectedWork: readonly WorkItem[] = [
+	...featuredProjects.map((project) => ({
+		title: project.name,
 		meta: 'Personal Web Project',
-		href: 'https://www.seishostudy.org/',
-		summary:
-			'Web application for reading and studying the Bible in classical Japanese alongside English.',
-	},
-	{
-		title: 'Theochron',
-		meta: 'Personal Web Project',
-		href: 'https://www.theochron.com/',
-		summary:
-			'Interactive web resource for exploring Christian doctrine across historical traditions.',
-	},
+		href: project.href,
+		summary: project.aboutSummary,
+	})),
 	{
 		title: 'Blue Letter Bible — Inline Interlinear',
 		meta: 'UX/Web Designer · Jan 2025',
@@ -75,7 +81,7 @@ const selectedWork = [
 		summary:
 			'Logo marks and visual identities crafted across corporate clients, non-profits, and individuals.',
 	},
-] as const;
+];
 
 const skills = [
 	{
@@ -95,67 +101,34 @@ const skills = [
 const structuredData = {
 	'@context': 'https://schema.org',
 	'@graph': [
-		{
-			'@type': 'Person',
-			'@id': 'https://cammorgan.com/#person',
-			name: 'Cameron Morgan',
-			alternateName: 'Cam Morgan',
-			jobTitle: 'Web & Graphic Designer',
-			description:
-				'Web and graphic designer with 20+ years of experience crafting cross-platform cohesive brand identities, UX systems, and web projects.',
-			url: 'https://cammorgan.com/',
-			image: 'https://cammorgan.com/og-image.png',
-			worksFor: {
-				'@type': 'Organization',
-				name: 'Blue Letter Bible',
-			},
-			alumniOf: {
-				'@type': 'CollegeOrUniversity',
-				name: 'University of California, Irvine',
-			},
-			knowsAbout: [
-				'UX Design',
-				'Web Design',
-				'Graphic Design',
-				'Brand Identity',
-				'UI Design',
-				'Design Systems',
-				'HTML/CSS',
-				'Figma',
-			],
-			sameAs: [
-				'https://github.com/spidercam',
-				'https://www.linkedin.com/in/cammorgan/',
-				'https://dribbble.com/spidercam',
-				'https://inktowonder.substack.com/',
-			],
-		},
+		createPersonJsonLd(
+			'Web and graphic designer with 20+ years of experience crafting cross-platform cohesive brand identities, UX systems, and web projects.',
+		),
 		{
 			'@type': 'ProfilePage',
-			'@id': 'https://cammorgan.com/about/#webpage',
-			url: 'https://cammorgan.com/about/',
-			name: 'About — Cameron Morgan',
-			description:
-				'Experience, selected design work, education, and skills of Cameron Morgan (Cam Morgan), Web & Graphic Designer.',
-			isPartOf: { '@id': 'https://cammorgan.com/#website' },
-			mainEntity: { '@id': 'https://cammorgan.com/#person' },
-			breadcrumb: { '@id': 'https://cammorgan.com/about/#breadcrumb' },
+			'@id': `${site.url}/about/#webpage`,
+			url: `${site.url}/about/`,
+			name: `About — ${site.name}`,
+			description: `Experience, selected design work, education, and skills of ${site.name} (${site.alternateName}), ${site.jobTitle}.`,
+			isPartOf: { '@id': `${site.url}/#website` },
+			mainEntity: { '@id': `${site.url}/#person` },
+			breadcrumb: { '@id': `${site.url}/about/#breadcrumb` },
 		},
 		{
 			'@type': 'BreadcrumbList',
-			'@id': 'https://cammorgan.com/about/#breadcrumb',
+			'@id': `${site.url}/about/#breadcrumb`,
 			itemListElement: [
 				{
 					'@type': 'ListItem',
 					position: 1,
 					name: 'Home',
-					item: 'https://cammorgan.com/',
+					item: `${site.url}/`,
 				},
 				{
 					'@type': 'ListItem',
 					position: 2,
 					name: 'About',
-					item: 'https://cammorgan.com/about/',
+					item: `${site.url}/about/`,
 				},
 			],
 		},
@@ -163,35 +136,31 @@ const structuredData = {
 };
 
 const structuredDataJson = JSON.stringify(structuredData);
-const structuredDataDigest = new Uint8Array(
-	await crypto.subtle.digest('SHA-256', new TextEncoder().encode(structuredDataJson)),
-);
-const structuredDataHash: `sha256-${string}` = `sha256-${btoa(String.fromCharCode(...structuredDataDigest))}`;
 if (!Astro.csp) {
 	throw new Error('CSP is required so the JSON-LD script can be hashed');
 }
-Astro.csp.insertScriptHash(structuredDataHash);
+Astro.csp.insertScriptHash(await hashInlineScript(structuredDataJson));
 ---
 
 <BaseLayout
-	title="About — Cameron Morgan | Web & Graphic Designer"
-	description="Experience, selected design work, education, and skills of Cameron Morgan (Cam Morgan) — Web & Graphic Designer at Blue Letter Bible, formerly Sr. Graphic Designer at Spectrum Brands HHI."
+	title={`About — ${site.name} | ${site.jobTitle}`}
+	description={`Experience, selected design work, education, and skills of ${site.name} (${site.alternateName}), ${site.jobTitle} at ${site.employer.name}.`}
 >
 	<script slot="head" type="application/ld+json" is:inline set:html={structuredDataJson} />
 	<div class="intro">
-		<h1>About Cameron Morgan</h1>
+		<h1>About {site.name}</h1>
 		<p class="lead">
 			Web and graphic designer with 20+ years of experience crafting cross-platform cohesive brand
 			identities, UX systems, and web projects. Passionate about solving problems through thoughtful
 			design to create delightful customer experiences.
 		</p>
 		<p class="downloads">
-			<a href="/assets/pdfs/Cameron-Morgan_Resume.pdf" type="application/pdf"
-				>Download Resume/CV (PDF, 212 KB)</a
+			<a href={documents.resume.href} type="application/pdf"
+				>Download {documents.resume.label} ({documents.resume.sizeHint})</a
 			>
 			<span class="sep" aria-hidden="true">/</span>
-			<a href="/assets/pdfs/Cameron-Morgan_Portfolio.pdf" type="application/pdf"
-				>Download Portfolio (PDF, 2 MB)</a
+			<a href={documents.portfolio.href} type="application/pdf"
+				>Download {documents.portfolio.label} ({documents.portfolio.sizeHint})</a
 			>
 		</p>
 	</div>
@@ -226,7 +195,7 @@ Astro.csp.insertScriptHash(structuredDataHash);
 				selectedWork.map((project) => (
 					<article class="work-item">
 						<h3>
-							{'href' in project ? (
+							{project.href ? (
 								<a class="work-link" href={project.href}>
 									{project.title}
 								</a>
@@ -245,7 +214,7 @@ Astro.csp.insertScriptHash(structuredDataHash);
 	<section class="content-section" aria-labelledby="education-heading">
 		<h2 id="education-heading" class="section-label">Education</h2>
 		<div class="entry">
-			<h3>University of California, Irvine</h3>
+			<h3>{site.alumniOf}</h3>
 			<p class="entry-meta">B.S. Computer Engineering with a Minor in Digital Art</p>
 		</div>
 	</section>

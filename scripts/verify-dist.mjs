@@ -1,31 +1,66 @@
-import { readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
+
+const SITE_URL = 'https://cammorgan.com';
+
+const BUDGETS = {
+	htmlMaxBytes: 32 * 1024,
+	cssTotalMaxBytes: 16 * 1024,
+	jsTotalMaxBytes: 12 * 1024,
+	fontMaxBytes: 55 * 1024,
+	fontsTotalMaxBytes: 150 * 1024,
+	webpMaxBytes: 45 * 1024,
+	ogImageMaxBytes: 50 * 1024,
+	maxFontPreloads: 2,
+};
 
 function fail(message) {
-	console.error(message);
+	console.error(`ERROR: ${message}`);
 	process.exitCode = 1;
 }
 
+function walkFiles(dir) {
+	const results = [];
+	for (const entry of readdirSync(dir, { withFileTypes: true })) {
+		const fullPath = path.join(dir, entry.name);
+		if (entry.isDirectory()) {
+			results.push(...walkFiles(fullPath));
+		} else if (entry.isFile()) {
+			results.push(fullPath);
+		}
+	}
+	return results;
+}
+
 for (const file of [
-	'index.html', 'about/index.html', '404.html', 'robots.txt', 'sitemap.xml', 'og-image.png',
-	'apple-touch-icon.png', 'favicon.svg', 'favicon.ico', '_headers',
+	'index.html',
+	'about/index.html',
+	'404.html',
+	'robots.txt',
+	'sitemap.xml',
+	'og-image.png',
+	'apple-touch-icon.png',
+	'favicon.svg',
+	'favicon.ico',
+	'_headers',
 	'assets/pdfs/Cameron-Morgan_Portfolio.pdf',
 	'assets/pdfs/Cameron-Morgan_Resume.pdf',
 ]) {
-	const path = `dist/${file}`;
-	const stat = statSync(path, { throwIfNoEntry: false });
+	const filePath = `dist/${file}`;
+	const stat = statSync(filePath, { throwIfNoEntry: false });
 	if (!stat?.isFile() || !stat.size) {
-		fail(`${path} is missing or empty`);
+		fail(`${filePath} is missing or empty`);
 		continue;
 	}
 
 	if (file.endsWith('.pdf') || file === 'favicon.ico') {
 		const signature = file.endsWith('.pdf') ? '%PDF-' : '\x00\x00\x01\x00';
-		if (!readFileSync(path).subarray(0, signature.length).equals(Buffer.from(signature))) {
-			fail(`${path} has an invalid file signature`);
+		if (!readFileSync(filePath).subarray(0, signature.length).equals(Buffer.from(signature))) {
+			fail(`${filePath} has an invalid file signature`);
 		}
 	}
 
-	if (file === '_headers') checkHeaders(readFileSync(path, 'utf8'));
+	if (file === '_headers') checkHeaders(readFileSync(filePath, 'utf8'));
 }
 
 function checkHeaders(contents) {
@@ -49,3 +84,171 @@ function checkHeaders(contents) {
 		if (!rules.has(rule)) fail(`dist/_headers missing rule for ${rule}`);
 	}
 }
+
+function extractMeta(html, attr, name) {
+	const pattern = new RegExp(
+		`<meta\\b(?=[^>]*\\b${attr}=["']${name}["'])(?=[^>]*\\bcontent=["']([^"']*)["'])[^>]*>`,
+		'i',
+	);
+	return html.match(pattern)?.[1] ?? null;
+}
+
+function checkSeo() {
+	const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
+	const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].trim());
+	if (sitemapUrls.length === 0) {
+		fail('dist/sitemap.xml contains no <loc> entries');
+	}
+
+	const expectedPages = [
+		{ file: 'dist/index.html', canonical: `${SITE_URL}/` },
+		{ file: 'dist/about/index.html', canonical: `${SITE_URL}/about/` },
+	];
+
+	for (const url of sitemapUrls) {
+		if (!url.startsWith(`${SITE_URL}/`)) {
+			fail(`sitemap.xml contains unexpected origin: ${url}`);
+			continue;
+		}
+		const pathname = new URL(url).pathname;
+		const targetFile =
+			pathname === '/' ? 'dist/index.html' : `dist${pathname.replace(/\/$/, '')}/index.html`;
+		if (!statSync(targetFile, { throwIfNoEntry: false })?.isFile()) {
+			fail(`sitemap.xml references ${url}, but ${targetFile} does not exist`);
+		}
+	}
+
+	for (const { file, canonical } of expectedPages) {
+		if (!sitemapUrls.includes(canonical)) {
+			fail(`dist/sitemap.xml is missing ${canonical}`);
+		}
+
+		const html = readFileSync(file, 'utf8');
+		const title = html.match(/<title>([^<]+)<\/title>/i)?.[1]?.trim() ?? '';
+		if (title.length < 10 || title.length > 70) {
+			fail(`${file} <title> length (${title.length}) should be between 10 and 70 chars`);
+		}
+
+		const description = extractMeta(html, 'name', 'description') ?? '';
+		if (description.length < 50 || description.length > 170) {
+			fail(
+				`${file} meta description length (${description.length}) should be between 50 and 170 chars`,
+			);
+		}
+
+		const canonicalHref = html.match(/<link\b[^>]*rel=["']canonical["'][^>]*href=["']([^"']+)["']/i)?.[1];
+		if (canonicalHref !== canonical) {
+			fail(`${file} canonical URL is "${canonicalHref}", expected "${canonical}"`);
+		}
+
+		if (extractMeta(html, 'name', 'robots')?.includes('noindex')) {
+			fail(`${file} should not contain noindex`);
+		}
+
+		for (const prop of ['og:title', 'og:description', 'og:url', 'og:image', 'og:type']) {
+			if (!extractMeta(html, 'property', prop)) {
+				fail(`${file} is missing meta property="${prop}"`);
+			}
+		}
+
+		for (const name of ['twitter:card', 'twitter:title', 'twitter:description', 'twitter:image']) {
+			if (!extractMeta(html, 'name', name)) {
+				fail(`${file} is missing meta name="${name}"`);
+			}
+		}
+
+		const h1Matches = html.match(/<h1\b/gi) ?? [];
+		if (h1Matches.length !== 1) {
+			fail(`${file} should have exactly 1 <h1>, found ${h1Matches.length}`);
+		}
+
+		const jsonLdMatches = [
+			...html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi),
+		];
+		if (jsonLdMatches.length === 0) {
+			fail(`${file} is missing JSON-LD structured data`);
+		} else {
+			for (const [, raw] of jsonLdMatches) {
+				try {
+					const parsed = JSON.parse(raw);
+					if (parsed['@context'] !== 'https://schema.org' || !Array.isArray(parsed['@graph'])) {
+						fail(`${file} JSON-LD must declare @context "https://schema.org" and @graph array`);
+					}
+				} catch (error) {
+					fail(`${file} has invalid JSON-LD: ${error instanceof Error ? error.message : String(error)}`);
+				}
+			}
+		}
+
+		const fontPreloads = html.match(/<link\b[^>]*rel=["']preload["'][^>]*as=["']font["'][^>]*>/gi) ?? [];
+		if (fontPreloads.length > BUDGETS.maxFontPreloads) {
+			fail(
+				`${file} preloads ${fontPreloads.length} fonts (budget: <= ${BUDGETS.maxFontPreloads})`,
+			);
+		}
+	}
+
+	const notFoundHtml = readFileSync('dist/404.html', 'utf8');
+	if (!extractMeta(notFoundHtml, 'name', 'robots')?.includes('noindex')) {
+		fail('dist/404.html must include a noindex robots meta tag');
+	}
+	if (/<link\b[^>]*rel=["']canonical["']/i.test(notFoundHtml)) {
+		fail('dist/404.html should not emit a canonical link');
+	}
+}
+
+function checkBudgets() {
+	const files = walkFiles('dist');
+	let cssTotal = 0;
+	let jsTotal = 0;
+	let fontsTotal = 0;
+	let maxWebp = 0;
+	let maxHtml = 0;
+
+	for (const file of files) {
+		const size = statSync(file).size;
+		if (file.endsWith('.html')) {
+			maxHtml = Math.max(maxHtml, size);
+			if (size > BUDGETS.htmlMaxBytes) {
+				fail(`${file} is ${size} B (budget: <= ${BUDGETS.htmlMaxBytes} B)`);
+			}
+		} else if (file.startsWith('dist/_astro/') && file.endsWith('.css')) {
+			cssTotal += size;
+		} else if (file.startsWith('dist/_astro/') && file.endsWith('.js')) {
+			jsTotal += size;
+		} else if (file.startsWith('dist/_astro/fonts/') && file.endsWith('.woff2')) {
+			fontsTotal += size;
+			if (size > BUDGETS.fontMaxBytes) {
+				fail(`${file} is ${size} B (budget: <= ${BUDGETS.fontMaxBytes} B)`);
+			}
+		} else if (file.startsWith('dist/_astro/') && file.endsWith('.webp')) {
+			maxWebp = Math.max(maxWebp, size);
+			if (size > BUDGETS.webpMaxBytes) {
+				fail(`${file} is ${size} B (budget: <= ${BUDGETS.webpMaxBytes} B)`);
+			}
+		}
+	}
+
+	if (cssTotal > BUDGETS.cssTotalMaxBytes) {
+		fail(`Total CSS is ${cssTotal} B (budget: <= ${BUDGETS.cssTotalMaxBytes} B)`);
+	}
+	if (jsTotal > BUDGETS.jsTotalMaxBytes) {
+		fail(`Total JS is ${jsTotal} B (budget: <= ${BUDGETS.jsTotalMaxBytes} B)`);
+	}
+	if (fontsTotal > BUDGETS.fontsTotalMaxBytes) {
+		fail(`Total fonts is ${fontsTotal} B (budget: <= ${BUDGETS.fontsTotalMaxBytes} B)`);
+	}
+
+	const ogSize = statSync('dist/og-image.png', { throwIfNoEntry: false })?.size ?? 0;
+	if (ogSize > BUDGETS.ogImageMaxBytes) {
+		fail(`dist/og-image.png is ${ogSize} B (budget: <= ${BUDGETS.ogImageMaxBytes} B)`);
+	}
+
+	const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
+	console.log(
+		`Budgets OK — max HTML: ${kb(maxHtml)}, CSS: ${kb(cssTotal)}, JS: ${kb(jsTotal)}, fonts: ${kb(fontsTotal)}, max WebP: ${kb(maxWebp)}, OG: ${kb(ogSize)}`,
+	);
+}
+
+checkSeo();
+checkBudgets();

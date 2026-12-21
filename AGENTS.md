@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Personal site for Cam Morgan: a single-page Astro 7 static site styled with CSS, plus a 404 page. Keep changes small. Do not add a UI framework, CSS framework, or extra pages unless the user asks. The 404 page (`src/pages/404.astro`) is approved and is not an "extra page".
+Personal site for Cam Morgan: an Astro 7 static site styled with CSS (homepage, `/about/`, and `404`). Keep changes small. Do not add a UI framework, CSS framework, or extra pages unless the user asks. The `/about/` page (`src/pages/about.astro`) and 404 page (`src/pages/404.astro`) are approved and are not "extra pages".
 
 ## Setup
 
@@ -26,11 +26,12 @@ pnpm build        # production build → dist/
 pnpm preview      # preview the production build
 pnpm check        # astro check (TypeScript / template diagnostics)
 pnpm lint         # html-validate on dist/ (run after build)
-pnpm verify:dist  # required files exist in dist/
+pnpm verify:dist  # required files, SEO metadata, and performance budgets in dist/
+pnpm test:e2e     # Playwright browser regression and axe accessibility tests
 pnpm verify       # check + build + lint + verify:dist
 ```
 
-There is no unit test suite. Treat `pnpm verify` as the required check.
+Treat `pnpm verify` and `pnpm test:e2e` as the required checks.
 
 ## Git: commit only to master
 
@@ -49,10 +50,16 @@ This repo is a personal site. Feature branches and agent PRs add noise. Pushes t
 
 | Path | Role |
 |------|------|
-| `src/pages/index.astro` | Homepage markup, links, JSON-LD, and scoped page styles |
+| `src/pages/index.astro` | Homepage markup, responsive theme-aware project previews, quotations, JSON-LD, and scoped page styles |
+| `src/pages/about.astro` | About page (experience, selected work, education, skills, JSON-LD, and scoped styles) |
 | `src/pages/404.astro` | Not-found page (the Worker serves `dist/404.html` with status 404) |
-| `src/layouts/BaseLayout.astro` | Document shell, meta/Open Graph tags, font, canonical URL |
+| `src/layouts/BaseLayout.astro` | Document shell, skip link, meta/Open Graph tags, font preloads, canonical URL, header/footer |
+| `src/data/site.ts` | Shared profile metadata, social links, PDF metadata, featured projects, and JSON-LD/CSP helpers |
+| `src/data/quotes.ts` | Rotating homepage quotations |
+| `src/scripts/theme.ts` | Theme toggle, `localStorage` persistence, and theme-aware `<picture>` syncing |
+| `src/scripts/cursor-aura.ts` | Subtle desktop canvas cursor aura |
 | `src/styles/main.css` | Global styles (`@layer reset, tokens, base, utilities`) |
+| `tests/site.spec.ts` | Playwright browser regression and axe WCAG A/AA accessibility tests |
 | `public/` | Static files copied as-is (favicons, OG image, PDFs, `robots.txt`, `sitemap.xml`) |
 | `astro.config.mjs` | Astro config: `site`, self-hosted Inter & Alegreya (`fonts`), hash-based CSP meta (`security.csp`) |
 | `wrangler.jsonc` | Workers static-assets config (`dist/`, `404-page`, apex route, empty `previews` block for branch builds) |
@@ -70,8 +77,8 @@ Stop and ask only when you can't continue without me, or before anything destruc
 - **Astro + HTML + CSS only.** React, Tailwind, CSS Modules, SCSS, and similar were removed on purpose. Do not re-add them unless the user explicitly asks.
 - Put global styles in `src/styles/main.css` using the existing layers. Page-specific styles go in a scoped `<style>` block in that page. Do not introduce a second styling system.
 - Keep the homepage a simple landing page (name + nav links). Do not invent extra sections, analytics, or content.
-- Load nothing from third-party origins. Fonts come from the Astro `fonts` config; the CSP (`astro.config.mjs` meta and `public/_headers`) must stay strict, with no `'unsafe-inline'`.
-- If you add a public page, add it to `public/sitemap.xml`. If a PDF changes size noticeably, update its hint text in `src/pages/index.astro`.
+- Load no unnecessary third-party origins. Fonts come from the Astro `fonts` config; the CSP (`astro.config.mjs` meta and `public/_headers`) must stay strict, with no `'unsafe-inline'`, allowing only Cloudflare Web Analytics (`static.cloudflareinsights.com` / `cloudflareinsights.com`).
+- If you add a public page, add it to `public/sitemap.xml`. If a PDF changes size noticeably, update its hint text in `src/data/site.ts`.
 - Preserve `public/assets/pdfs/Cameron-Morgan_Portfolio.pdf` and `public/assets/pdfs/Cameron-Morgan_Resume.pdf`. CI fails if they are missing from `dist/`.
 - Do not commit secrets, `.env*`, `node_modules`, `dist`, or `.cursor`.
 - Prefer editing existing files over adding new ones.
@@ -100,7 +107,8 @@ Astro/Vite use prebuilt platform packages from the lockfile.
 
 ## Verify before you finish
 
-1. `pnpm verify` (type check, build, HTML lint, and required files in `dist/`, including both PDFs, `404.html`, `robots.txt`, `sitemap.xml`, `favicon.ico`, and the security headers in `_headers`)
-2. For UI, layout, or styling changes, exercise the homepage in a browser (desktop and a narrow viewport). A screenshot alone is not enough.
+1. `pnpm verify` (type check, build, HTML lint, required files, SEO checks, and performance budgets)
+2. `pnpm test:e2e` (Playwright browser regression and axe WCAG A/AA checks across desktop, mobile, light, dark, keyboard, reduced-motion, and no-JS)
+3. For UI, layout, or styling changes, also visually inspect the homepage in a browser (desktop and a narrow viewport).
 
 Do not change Render dashboard settings from the agent. The apex is served by the Worker. `www` still 301s to the apex. Cameron deletes the Render static site named `cammorgan`.
