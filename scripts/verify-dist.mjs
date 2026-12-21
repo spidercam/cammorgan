@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 
-const SITE_URL = 'https://cammorgan.com';
+const SITE_URL = 'https://www.cammorgan.com';
 
 const BUDGETS = {
 	htmlMaxBytes: 32 * 1024,

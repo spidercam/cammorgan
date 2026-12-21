@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Probe the production hostnames after Cloudflare Workers Builds deploys.
 #
-# https://www.cammorgan.com/ and http://cammorgan.com/ must 301 or 308 to
-# https://cammorgan.com/. http://www.cammorgan.com/ must 301 or 308 to
-# https://www.cammorgan.com/ (that host then redirects to the apex).
+# https://cammorgan.com/ and http://www.cammorgan.com/ must 301 or 308 to
+# https://www.cammorgan.com/. http://cammorgan.com/ must 301 or 308 to
+# https://cammorgan.com/ (which then redirects to www) or directly to
+# https://www.cammorgan.com/.
 #
 # Each HTML URL must return 200, or a 301/308 that stays on the allowed hosts
 # and ends in 200. A 200 must carry the Worker security headers: nosniff,
@@ -17,7 +18,7 @@
 # that response must carry the Worker headers. A dropped route fails here.
 # A 403 without the challenge header does not take this path.
 #
-# https://cammorgan.com/assets/pdfs/does-not-exist.pdf must return 404 with
+# https://www.cammorgan.com/assets/pdfs/does-not-exist.pdf must return 404 with
 # the not-found page and the Worker headers. An HTML path is not used for
 # this: a datacenter request for one is challenged before the Worker answers.
 # Both portfolio and resume PDFs must return 200 application/pdf with the
@@ -79,7 +80,7 @@ SUPERSEDED_TIP=""
 SUPERSEDED_AHEAD=""
 
 if [[ $# -eq 0 ]]; then
-	set -- https://cammorgan.com/ https://www.cammorgan.com/
+	set -- https://www.cammorgan.com/ https://cammorgan.com/
 fi
 
 tmpdir=$(mktemp -d)
@@ -107,7 +108,7 @@ py_scheme() {
 	python3 -c 'import sys; from urllib.parse import urlparse; print(urlparse(sys.argv[1]).scheme)' "$1"
 }
 
-# kind is "apex" (https://cammorgan.com/) or "https-www".
+# kind is "www" (https://www.cammorgan.com/) or "https-apex-or-www".
 redirect_target_ok() {
 	python3 -c 'import sys; from urllib.parse import urlparse
 url, kind = sys.argv[1], sys.argv[2]
@@ -119,7 +120,10 @@ ok = (
     and path in ("/", "")
     and not u.query
     and not u.fragment
-    and ((kind == "apex" and host == "cammorgan.com") or (kind == "https-www" and host == "www.cammorgan.com"))
+    and (
+        (kind == "www" and host == "www.cammorgan.com")
+        or (kind == "https-apex-or-www" and host in ("cammorgan.com", "www.cammorgan.com"))
+    )
 )
 sys.exit(0 if ok else 1)' "$1" "$2"
 }
@@ -383,7 +387,7 @@ check_one() {
 	return 1
 }
 
-# First hop only. kind is "apex" or "https-www".
+# First hop only. kind is "www" or "https-apex-or-www".
 assert_redirect() {
 	local url="$1"
 	local kind="$2"
@@ -413,7 +417,7 @@ assert_redirect() {
 }
 
 check_missing_pdf() {
-	local url="https://cammorgan.com/assets/pdfs/does-not-exist.pdf"
+	local url="https://www.cammorgan.com/assets/pdfs/does-not-exist.pdf"
 	local prefix
 	local code
 	local ctype
@@ -468,13 +472,13 @@ check_all() {
 	local url
 	local failed=0
 
-	if ! assert_redirect "https://www.cammorgan.com/" "apex"; then
+	if ! assert_redirect "https://cammorgan.com/" "www"; then
 		failed=1
 	fi
-	if ! assert_redirect "http://cammorgan.com/" "apex"; then
+	if ! assert_redirect "http://www.cammorgan.com/" "www"; then
 		failed=1
 	fi
-	if ! assert_redirect "http://www.cammorgan.com/" "https-www"; then
+	if ! assert_redirect "http://cammorgan.com/" "https-apex-or-www"; then
 		failed=1
 	fi
 	for url in "$@"; do
@@ -485,10 +489,10 @@ check_all() {
 	if ! check_missing_pdf; then
 		failed=1
 	fi
-	if ! check_pdf "https://cammorgan.com/assets/pdfs/Cameron-Morgan_Portfolio.pdf"; then
+	if ! check_pdf "https://www.cammorgan.com/assets/pdfs/Cameron-Morgan_Portfolio.pdf"; then
 		failed=1
 	fi
-	if ! check_pdf "https://cammorgan.com/assets/pdfs/Cameron-Morgan_Resume.pdf"; then
+	if ! check_pdf "https://www.cammorgan.com/assets/pdfs/Cameron-Morgan_Resume.pdf"; then
 		failed=1
 	fi
 	return "$failed"
