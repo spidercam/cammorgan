@@ -25,7 +25,7 @@ const normalizedPath =
 const isHome = normalizedPath === '/';
 const isAbout = normalizedPath === '/about/';
 const canonicalURL = new URL(normalizedPath, Astro.site);
-const ogImageURL = new URL(site.ogImagePath, Astro.site);
+const ogImageURL = new URL(`${site.ogImagePath}?v=2`, Astro.site);
 
 const themeInitScript =
 	"(()=>{const r=document.documentElement;r.classList.remove('no-js');try{const t=localStorage.getItem('theme');if(t==='light'||t==='dark'){r.dataset.theme=t;}}catch{}})();";
