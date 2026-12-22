@@ -139,44 +139,57 @@ test.describe('keyboard, motion, quotations, and no-JS fallback', () => {
 		await expect(page.locator('#main-content')).toBeFocused();
 	});
 
-	test('rotates quotations and honors pause/resume control', async ({ page }) => {
+	test('navigates quotations with previous and next arrows without auto-rotating', async ({
+		page,
+	}) => {
 		await stubExternalAnalytics(page);
 		await page.clock.install();
 		await page.goto('/');
 
-		const firstQuote = page.locator('.quote-section figure').nth(0);
-		const secondQuote = page.locator('.quote-section figure').nth(1);
-		const toggle = page.locator('[data-quote-toggle]');
+		const quotes = page.locator('.quote-section figure');
+		const firstQuote = quotes.nth(0);
+		const secondQuote = quotes.nth(1);
+		const lastQuote = quotes.last();
+		const prev = page.locator('[data-quote-prev]');
+		const next = page.locator('[data-quote-next]');
 
 		await expect(firstQuote).toHaveAttribute('aria-hidden', 'false');
 		await expect(secondQuote).toHaveAttribute('aria-hidden', 'true');
 
-		await page.clock.fastForward(11_100);
+		// Does not advance on its own.
+		await page.clock.fastForward(25_000);
+		await expect(firstQuote).toHaveAttribute('aria-hidden', 'false');
+
+		// Next advances to the second quote.
+		await next.click();
 		await expect(firstQuote).toHaveAttribute('aria-hidden', 'true');
 		await expect(secondQuote).toHaveAttribute('aria-hidden', 'false');
 
-		// Pause prevents further rotation.
-		await toggle.click();
-		await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-		await page.clock.fastForward(22_000);
-		await expect(secondQuote).toHaveAttribute('aria-hidden', 'false');
-
-		// Resume restarts rotation.
-		await toggle.click();
-		await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-		await page.clock.fastForward(11_100);
+		// Previous returns to the first quote, then wraps to the last quote.
+		await prev.click();
+		await expect(firstQuote).toHaveAttribute('aria-hidden', 'false');
 		await expect(secondQuote).toHaveAttribute('aria-hidden', 'true');
+
+		await prev.click();
+		await expect(firstQuote).toHaveAttribute('aria-hidden', 'true');
+		await expect(lastQuote).toHaveAttribute('aria-hidden', 'false');
+
+		// Next wraps back to the first quote.
+		await next.click();
+		await expect(lastQuote).toHaveAttribute('aria-hidden', 'true');
+		await expect(firstQuote).toHaveAttribute('aria-hidden', 'false');
 	});
 
-	test('respects prefers-reduced-motion for quotations', async ({ page }) => {
+	test('keeps quotation arrows usable under prefers-reduced-motion', async ({ page }) => {
 		await stubExternalAnalytics(page);
 		await page.emulateMedia({ reducedMotion: 'reduce' });
-		await page.clock.install();
 		await page.goto('/');
 
-		await expect(page.locator('.quote-controls')).toBeHidden();
-		await page.clock.fastForward(25_000);
-		await expect(page.locator('.quote-section figure').nth(0)).toHaveAttribute(
+		await expect(page.locator('[data-quote-prev]')).toBeVisible();
+		await expect(page.locator('[data-quote-next]')).toBeVisible();
+
+		await page.locator('[data-quote-next]').click();
+		await expect(page.locator('.quote-section figure').nth(1)).toHaveAttribute(
 			'aria-hidden',
 			'false',
 		);
@@ -189,7 +202,8 @@ test.describe('keyboard, motion, quotations, and no-JS fallback', () => {
 
 		await expect(page.locator('html')).toHaveClass(/no-js/);
 		await expect(page.locator('[data-theme-toggle]')).toBeHidden();
-		await expect(page.locator('[data-quote-toggle]')).toBeHidden();
+		await expect(page.locator('[data-quote-prev]')).toBeHidden();
+		await expect(page.locator('[data-quote-next]')).toBeHidden();
 		await expect(page.locator('.quote-section figure').nth(0)).toHaveAttribute(
 			'aria-hidden',
 			'false',

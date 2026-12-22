@@ -139,27 +139,64 @@ Astro.csp.insertScriptHash(await hashInlineScript(structuredDataJson));
 	</section>
 	<section class="quote-section" aria-label="Quotation">
 		<span class="quote-mark" aria-hidden="true">“</span>
-		{
-			quotes.map(({ text, author, source, translation }, index) => (
-				<figure aria-hidden={index !== 0}>
-					<blockquote>{text}</blockquote>
-					<figcaption class="section-label">
-						{author}
-						{translation && ` (${translation})`}
-						{source && <cite> · {source}</cite>}
-					</figcaption>
-				</figure>
-			))
-		}
-		<div class="quote-controls js-only">
+		<div class="quote-body">
 			<button
 				type="button"
-				class="quote-toggle section-label"
-				data-quote-toggle
-				aria-pressed="false"
-				aria-label="Pause rotating quotations"
+				class="quote-nav quote-nav--prev js-only"
+				data-quote-prev
+				aria-label="Previous quotation"
 			>
-				Pause
+				<svg
+					width="18"
+					height="18"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="1.65"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+					focusable="false"
+				>
+					<path d="m12 19-7-7 7-7"></path>
+					<path d="M19 12H5"></path>
+				</svg>
+			</button>
+			<div class="quote-slides" aria-live="polite">
+				{
+					quotes.map(({ text, author, source, translation }, index) => (
+						<figure aria-hidden={index !== 0}>
+							<blockquote>{text}</blockquote>
+							<figcaption class="section-label">
+								{author}
+								{translation && ` (${translation})`}
+								{source && <cite> · {source}</cite>}
+							</figcaption>
+						</figure>
+					))
+				}
+			</div>
+			<button
+				type="button"
+				class="quote-nav quote-nav--next js-only"
+				data-quote-next
+				aria-label="Next quotation"
+			>
+				<svg
+					width="18"
+					height="18"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="1.65"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+					focusable="false"
+				>
+					<path d="M5 12h14"></path>
+					<path d="m12 5 7 7-7 7"></path>
+				</svg>
 			</button>
 		</div>
 	</section>
@@ -167,43 +204,19 @@ Astro.csp.insertScriptHash(await hashInlineScript(structuredDataJson));
 
 <script>
 	const figures = document.querySelectorAll<HTMLElement>('.quote-section figure');
-	const toggle = document.querySelector<HTMLButtonElement>('[data-quote-toggle]');
-	const motion = matchMedia('(prefers-reduced-motion: reduce)');
+	const prev = document.querySelector<HTMLButtonElement>('[data-quote-prev]');
+	const next = document.querySelector<HTMLButtonElement>('[data-quote-next]');
 	let current = 0;
-	let paused = false;
-	let timer: number | undefined;
 
-	function syncToggle() {
-		if (!toggle) return;
-		toggle.setAttribute('aria-pressed', String(paused));
-		toggle.setAttribute(
-			'aria-label',
-			paused ? 'Resume rotating quotations' : 'Pause rotating quotations',
-		);
-		toggle.textContent = paused ? 'Resume' : 'Pause';
+	function showQuote(index: number) {
+		if (figures.length < 2) return;
+		figures[current].ariaHidden = 'true';
+		current = (index + figures.length) % figures.length;
+		figures[current].ariaHidden = 'false';
 	}
 
-	function updateRotation() {
-		clearInterval(timer);
-		if (paused || motion.matches || document.hidden || figures.length < 2) return;
-
-		timer = window.setInterval(() => {
-			figures[current].ariaHidden = 'true';
-			current = (current + 1) % figures.length;
-			figures[current].ariaHidden = 'false';
-		}, 11000);
-	}
-
-	toggle?.addEventListener('click', () => {
-		paused = !paused;
-		syncToggle();
-		updateRotation();
-	});
-
-	motion.addEventListener('change', updateRotation);
-	document.addEventListener('visibilitychange', updateRotation);
-	syncToggle();
-	updateRotation();
+	prev?.addEventListener('click', () => showQuote(current - 1));
+	next?.addEventListener('click', () => showQuote(current + 1));
 </script>
 
 <style>
@@ -350,14 +363,28 @@ Astro.csp.insertScriptHash(await hashInlineScript(structuredDataJson));
 		transform: translateY(-0.25em);
 	}
 
+	.quote-body {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: clamp(1rem, 3vw, 2.5rem);
+	}
+
+	.quote-slides {
+		flex: 1;
+		min-width: 0;
+		display: grid;
+		justify-items: center;
+	}
+
 	/* Sharing a grid cell keeps the footer still as quotations change. */
-	.quote-section figure {
-		grid-area: 2 / 1;
+	.quote-slides figure {
+		grid-area: 1 / 1;
 		place-self: center;
 		max-width: 44rem;
 	}
 
-	.quote-section figure[aria-hidden='true'] {
+	.quote-slides figure[aria-hidden='true'] {
 		opacity: 0;
 		visibility: hidden;
 	}
@@ -379,27 +406,28 @@ Astro.csp.insertScriptHash(await hashInlineScript(structuredDataJson));
 		color: var(--color-sub);
 	}
 
-	.quote-controls {
-		margin-top: 0.75rem;
-		justify-self: center;
-	}
-
-	.quote-toggle {
-		padding: 6px 12px;
+	.quote-nav {
+		flex: none;
+		width: 40px;
+		height: 40px;
+		display: grid;
+		place-items: center;
+		padding: 0;
 		background: transparent;
+		color: var(--color-brand);
 		border: 1px solid var(--color-line);
-		border-radius: 999px;
+		border-radius: 50%;
 		cursor: pointer;
 	}
 
-	.quote-toggle:hover {
-		color: var(--color-brand);
+	.quote-nav:hover {
+		background: var(--color-brand);
+		border-color: var(--color-brand);
+		color: var(--color-paper);
 	}
 
-	@media (prefers-reduced-motion: reduce) {
-		.quote-controls {
-			display: none;
-		}
+	.quote-nav:focus-visible {
+		border-radius: 50%;
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
@@ -408,12 +436,25 @@ Astro.csp.insertScriptHash(await hashInlineScript(structuredDataJson));
 			transition: transform 0.24s ease;
 		}
 
-		.quote-section figure {
-			transition: opacity 700ms ease 450ms, visibility 0s 450ms;
+		.quote-nav {
+			transition:
+				background-color 150ms ease,
+				border-color 150ms ease,
+				color 150ms ease,
+				transform 160ms ease;
 		}
 
-		.quote-section figure[aria-hidden='true'] {
-			transition: opacity 450ms ease, visibility 0s 450ms;
+		.quote-nav:active {
+			transition-duration: 80ms;
+			transform: scale(0.96);
+		}
+
+		.quote-slides figure {
+			transition: opacity 240ms ease 80ms, visibility 0s 80ms;
+		}
+
+		.quote-slides figure[aria-hidden='true'] {
+			transition: opacity 160ms ease, visibility 0s 160ms;
 		}
 
 		.project-card:hover .window,
@@ -459,11 +500,31 @@ Astro.csp.insertScriptHash(await hashInlineScript(structuredDataJson));
 		.project-title {
 			font-size: 22px;
 		}
+
+		.quote-body {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			justify-items: center;
+			gap: 1.25rem 12px;
+		}
+
+		.quote-slides {
+			grid-area: 1 / 1 / auto / -1;
+		}
+
+		.quote-nav--prev {
+			justify-self: end;
+		}
+
+		.quote-nav--next {
+			justify-self: start;
+		}
 	}
 
 	@media (pointer: coarse) {
-		.quote-toggle {
-			min-height: 44px;
+		.quote-nav {
+			width: 44px;
+			height: 44px;
 		}
 	}
 </style>
