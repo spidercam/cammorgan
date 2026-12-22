@@ -290,6 +290,9 @@ Astro.csp.insertScriptHash(await hashInlineScript(structuredDataJson));
 		display: block;
 		width: 100%;
 		height: auto;
+		/* Keep the reserved ratio when responsive image heights round differently. */
+		aspect-ratio: attr(width type(<number>)) / attr(height type(<number>));
+		object-fit: cover;
 		vertical-align: top;
 	}
 
