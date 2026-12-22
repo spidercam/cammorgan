@@ -400,4 +400,22 @@ Astro.csp.insertScriptHash(await hashInlineScript(structuredDataJson));
 			font-size: 22px;
 		}
 	}
+
+	@media (max-width: 600px) {
+		.downloads {
+			flex-direction: column;
+			align-items: flex-start;
+			gap: 0;
+		}
+
+		.downloads a {
+			display: flex;
+			align-items: center;
+			min-height: 44px;
+		}
+
+		.sep {
+			display: none;
+		}
+	}
 </style>

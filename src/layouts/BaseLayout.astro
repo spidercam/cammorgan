@@ -311,4 +311,26 @@ Astro.csp.insertScriptHash(await hashInlineScript(themeInitScript));
 			gap: 0;
 		}
 	}
+
+	@media (pointer: coarse) {
+		.theme-toggle {
+			width: 44px;
+			height: 44px;
+		}
+	}
+
+	@media (max-width: 350px) {
+		.header-nav,
+		.footer-nav {
+			font-size: 14px;
+		}
+
+		.header-nav {
+			gap: 12px;
+		}
+
+		.theme-toggle {
+			margin-left: 12px;
+		}
+	}
 </style>
