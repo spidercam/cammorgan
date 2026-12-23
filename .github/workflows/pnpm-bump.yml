@@ -9,11 +9,9 @@ name: Bump pnpm
 on:
   workflow_dispatch:
   schedule:
-    # Monday 09:00 America/Los_Angeles. Actions cron is UTC and has no timezone.
-    # 16:00 UTC is 09:00 during PDT. 17:00 UTC is 09:00 during PST.
-    # The gate continues only when local time is Monday 09:00, so one run works.
-    - cron: "0 16 * * 1"
-    - cron: "0 17 * * 1"
+    # Monday 09:00 America/Los_Angeles. GitHub Actions cron accepts an IANA timezone.
+    - cron: "0 9 * * 1"
+      timezone: America/Los_Angeles
 
 permissions:
   contents: read
@@ -34,35 +32,15 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - name: Gate schedule to Monday 09:00 Pacific
-        id: gate
-        run: |
-          set -euo pipefail
-          if [ "${GITHUB_EVENT_NAME}" != "schedule" ]; then
-            echo "skip=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          hour=$(TZ=America/Los_Angeles date +%H)
-          dow=$(TZ=America/Los_Angeles date +%u)
-          if [ "$dow" = "1" ] && [ "$hour" = "09" ]; then
-            echo "skip=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-            echo "Skipping: America/Los_Angeles is $(TZ=America/Los_Angeles date '+%A %H:%M')."
-          fi
-
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: steps.gate.outputs.skip != 'true'
         with:
           persist-credentials: false
 
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
-        if: steps.gate.outputs.skip != 'true'
         with:
           install_args: "--locked"
 
       - name: Open a pull request for the newest pnpm 12.x
-        if: steps.gate.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           # mise lock checks GitHub release attestations. This is the job token,

@@ -24,6 +24,13 @@ updates:
         patterns:
           - astro
           - "@astrojs/*"
+      # Minor and patch updates share one PR. Major updates stay ungrouped.
+      minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
 
   - package-ecosystem: github-actions
     directory: /
