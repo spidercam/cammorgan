@@ -147,7 +147,7 @@ Astro.csp.insertScriptHash(await hashInlineScript(themeInitScript));
 		</script>
 		<script
 			is:inline
-			type="module"
+			defer
 			src="https://static.cloudflareinsights.com/beacon.min.js"
 			data-cf-beacon={cfBeacon}
 		></script>
