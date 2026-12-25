@@ -68,7 +68,10 @@ test.describe('layout, images, and console health', () => {
 			});
 
 			await page.goto('/');
-			await page.waitForLoadState('networkidle');
+			// Wait for the initial images themselves, including responsive picture sources.
+			await page.evaluate(async () => {
+				await Promise.all(Array.from(document.images, (img) => img.decode()));
+			});
 
 			expect(webpRequests).toHaveLength(3);
 			expect(webpRequests).toContain(new URL('/assets/images/sheen.webp', page.url()).href);
