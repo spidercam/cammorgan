@@ -46,6 +46,10 @@ Treat `pnpm verify` and `pnpm test:e2e` as the required checks.
 
 This repo is a personal site. Feature branches and agent PRs add noise. Pushes to `master` trigger GitHub Actions and a Workers Builds deploy of the `cammorgan` Worker.
 
+### Monitoring a push to master
+
+When waiting for push CI, find the run for the pushed SHA with `gh run list --workflow ci.yml --event push --commit <full-sha> --json databaseId,status,conclusion`. If it has not appeared yet, retry the lookup briefly. For an active run, use `gh run watch <databaseId> --compact --interval 3 --exit-status` when supported. This returns on completion and reports failures without a fixed one-minute sleep. Check the conclusion if the run already finished. If watch is unavailable, use the available CI status tools. Keep any requested live-site checks.
+
 ## Project layout
 
 | Path | Role |
