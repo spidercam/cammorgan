@@ -68,6 +68,8 @@ This repo is a personal site. Feature branches and agent PRs add noise. Pushes t
 
 ## Working
 
+For agent skills, use the session catalog and its listed paths first. If a path is stale, search the relevant installed skill directories and repository-local skills. Avoid scanning the entire home directory for `SKILL.md` files.
+
 When a step doesn't need my input, keep going. Put status notes in the same message as your next action.
 
 Stop and ask only when you can't continue without me, or before anything destructive: deleting data, force-pushing, or changing anything outside this repository.
