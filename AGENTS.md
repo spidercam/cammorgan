@@ -109,6 +109,6 @@ Astro/Vite use prebuilt platform packages from the lockfile.
 
 1. `pnpm verify` (type check, build, HTML lint, required files, SEO checks, and performance budgets)
 2. `pnpm test:e2e` (Playwright browser regression and axe WCAG A/AA checks across desktop, mobile, light, dark, keyboard, reduced-motion, and no-JS)
-3. For UI, layout, or styling changes, also visually inspect the homepage in a browser (desktop and a narrow viewport).
+3. For UI, layout, or styling changes, also visually inspect the homepage in a browser (desktop and a narrow viewport). Run step 2 with `CAPTURE_HOME=1 pnpm test:e2e` to capture the built homepage in the existing Chrome sessions. Inspect the fresh `.cache/home-desktop-1440.png` and `.cache/home-mobile-390.png` after the tests pass. Use an interactive preview for anything the captures cannot show.
 
 Do not change Render dashboard settings from the agent. `www.cammorgan.com` is served by the Worker. The apex 301s to `www`. Cameron deletes the Render static site named `cammorgan`.

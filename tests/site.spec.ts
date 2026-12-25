@@ -1,6 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
+const captureHome =
+	(globalThis as { process?: { env?: { CAPTURE_HOME?: string } } }).process?.env?.CAPTURE_HOME === '1';
+
 function stubExternalAnalytics(page: Page) {
 	return page.route('https://static.cloudflareinsights.com/**', (route) =>
 		route.fulfill({
@@ -44,6 +47,14 @@ test.describe('layout, images, and console health', () => {
 						.map((img) => img.currentSrc || img.src),
 				);
 				expect(brokenImages, `broken images on ${path}`).toEqual([]);
+
+				if (path === '/' && captureHome) {
+					await page.screenshot({
+						path: `.cache/home-${viewport.name}.png`,
+						fullPage: true,
+						animations: 'disabled',
+					});
+				}
 			}
 
 			expect(errors).toEqual([]);
