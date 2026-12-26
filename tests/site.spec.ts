@@ -84,21 +84,26 @@ test.describe('layout, images, and console health', () => {
 				await Promise.all(Array.from(document.images, (img) => img.decode()));
 			});
 
-			expect(webpRequests).toHaveLength(3);
+			expect(webpRequests).toHaveLength(5);
 			expect(webpRequests).toContain(new URL('/assets/images/sheen.webp', page.url()).href);
+			const opposite = scheme === 'light' ? 'dark' : 'light';
 			for (const url of webpRequests) {
 				if (url.endsWith('/assets/images/sheen.webp')) continue;
-				expect(url).toContain(`-${scheme}.`);
+				expect(url).not.toContain(`-${opposite}.`);
 			}
 
-			// Toggling theme switches to the opposite theme's screenshots.
+			// Toggling theme switches to the opposite theme's screenshots for theme-aware previews.
 			await page.click('[data-theme-toggle]');
-			const opposite = scheme === 'light' ? 'dark' : 'light';
 			await expect
 				.poll(async () =>
 					page.evaluate(() =>
-						[...document.querySelectorAll<HTMLImageElement>('.preview-img')].every((img) =>
-							img.currentSrc.includes(`-${document.documentElement.dataset.theme}.`),
+						[...document.querySelectorAll<HTMLSourceElement>('source[data-theme-source="dark"]')].every(
+							(source) => {
+								const img = source.parentElement?.querySelector<HTMLImageElement>('.preview-img');
+								return Boolean(
+									img?.currentSrc.includes(`-${document.documentElement.dataset.theme}.`),
+								);
+							},
 						),
 					),
 				)

@@ -15,15 +15,17 @@ const projects = await Promise.all(
 				width: 960,
 				widths: previewWidths,
 				format: 'webp',
-				quality: 85,
+				quality: 80,
 			}),
-			getImage({
-				src: project.darkImage,
-				width: 960,
-				widths: previewWidths,
-				format: 'webp',
-				quality: 85,
-			}),
+			project.darkImage
+				? getImage({
+						src: project.darkImage,
+						width: 960,
+						widths: previewWidths,
+						format: 'webp',
+						quality: 80,
+					})
+				: Promise.resolve(null),
 		]);
 		return { ...project, light, dark };
 	}),
@@ -98,13 +100,17 @@ Astro.csp.insertScriptHash(await hashInlineScript(structuredDataJson));
 						<div class="preview">
 							<div class="window">
 								<picture>
-									<source
-										data-theme-source="dark"
-										media="(prefers-color-scheme: dark)"
-										srcset={project.dark.srcSet.attribute}
-										sizes={previewSizes}
-										type="image/webp"
-									/>
+									{
+										project.dark && (
+											<source
+												data-theme-source="dark"
+												media="(prefers-color-scheme: dark)"
+												srcset={project.dark.srcSet.attribute}
+												sizes={previewSizes}
+												type="image/webp"
+											/>
+										)
+									}
 									<img
 										src={project.light.src}
 										srcset={project.light.srcSet.attribute}
@@ -273,6 +279,7 @@ Astro.csp.insertScriptHash(await hashInlineScript(structuredDataJson));
 		display: grid;
 		grid-template-columns: 1fr auto;
 		align-items: center;
+		align-content: start;
 	}
 
 	.preview {
