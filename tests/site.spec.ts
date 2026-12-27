@@ -14,6 +14,22 @@ function stubExternalAnalytics(page: Page) {
 	);
 }
 
+test('cold page loads stay within request and byte budgets', async ({ page }) => {
+	await stubExternalAnalytics(page);
+	for (const path of ['/', '/about/', '/404.html']) {
+		await page.goto(path);
+		await page.evaluate(() => document.fonts.ready);
+		const { requests, bytes } = await page.evaluate(() => {
+			const entries = [...performance.getEntriesByType('navigation'), ...performance.getEntriesByType('resource')]
+				.filter((entry) => new URL(entry.name).origin === location.origin) as PerformanceResourceTiming[];
+			return { requests: entries.length, bytes: entries.reduce((sum, entry) => sum + entry.decodedBodySize, 0) };
+		});
+		expect(bytes, path).toBeGreaterThan(0);
+		expect(bytes, path).toBeLessThanOrEqual(400 * 1024);
+		expect(requests, path).toBeLessThanOrEqual(20);
+	}
+});
+
 test.describe('layout, images, and console health', () => {
 	for (const viewport of [
 		{ name: 'mobile-320', width: 320, height: 568 },
