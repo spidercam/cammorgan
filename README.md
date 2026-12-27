@@ -59,3 +59,7 @@ All commands are run from the root of the project:
 * Verify required files, SEO metadata, and performance budgets: `pnpm verify:dist`
 * Browser and axe accessibility tests (run after build): `pnpm test:e2e`
 * Type check, build, lint, and dist verification: `pnpm verify`
+
+## Local verification
+
+Verify the production build and run browser and accessibility tests with `mise run verify`. Install dependencies first with `pnpm install --frozen-lockfile`. Browser tests require Google Chrome.
