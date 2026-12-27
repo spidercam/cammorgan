@@ -28,7 +28,7 @@ const canonicalURL = new URL(normalizedPath, Astro.site);
 const ogImageURL = new URL(`${site.ogImagePath}?v=2`, Astro.site);
 
 const themeInitScript =
-	"(()=>{const r=document.documentElement;r.classList.remove('no-js');try{const t=localStorage.getItem('theme');if(t==='light'||t==='dark'){r.dataset.theme=t;}}catch{}})();";
+	"(()=>{const r=document.documentElement;r.classList.remove('no-js');try{const t=localStorage.getItem('theme');if(t==='light'||t==='dark'){r.dataset.theme=t;for(const m of document.querySelectorAll('meta[data-theme-color]'))m.media=m.dataset.themeColor===t?'all':'not all';}}catch{}})();";
 if (!Astro.csp) {
 	throw new Error('CSP is required so the theme script can be hashed');
 }
@@ -44,8 +44,18 @@ Astro.csp.insertScriptHash(await hashInlineScript(themeInitScript));
 		<meta name="description" content={description} />
 		<meta name="author" content={site.name} />
 		<meta name="generator" content={Astro.generator} />
-		<meta name="theme-color" content="#fbfcff" media="(prefers-color-scheme: light)" />
-		<meta name="theme-color" content="#0a101c" media="(prefers-color-scheme: dark)" />
+		<meta
+			name="theme-color"
+			content="#fbfcff"
+			media="(prefers-color-scheme: light)"
+			data-theme-color="light"
+		/>
+		<meta
+			name="theme-color"
+			content="#0a101c"
+			media="(prefers-color-scheme: dark)"
+			data-theme-color="dark"
+		/>
 		{noindex && <meta name="robots" content="noindex, follow" />}
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<link rel="icon" href="/favicon.ico" sizes="32x32" />

@@ -69,6 +69,13 @@ for (const device of [
 					await page.click('[data-theme-toggle]');
 					const next = saved ? scheme : opposite;
 					await expect(page.locator('html')).toHaveAttribute('data-theme', next);
+					await expect(page.locator(`meta[data-theme-color="${next}"]`)).toHaveAttribute(
+						'media',
+						'all',
+					);
+					await expect(
+						page.locator(`meta[data-theme-color="${next === 'dark' ? 'light' : 'dark'}"]`),
+					).toHaveAttribute('media', 'not all');
 					await expect.poll(() => previews.evaluateAll(
 						(images, theme) => images.every((img) => (img as HTMLImageElement).currentSrc.includes(`-${theme}.`)),
 						next,
@@ -142,6 +149,11 @@ test.describe('theme persistence and navigation', () => {
 
 		await page.reload();
 		await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+		await expect(page.locator('meta[data-theme-color="dark"]')).toHaveAttribute('media', 'all');
+		await expect(page.locator('meta[data-theme-color="light"]')).toHaveAttribute(
+			'media',
+			'not all',
+		);
 	});
 
 	test('serves both PDF links', async ({ request }) => {
@@ -183,9 +195,11 @@ test.describe('keyboard, motion, quotations, and no-JS fallback', () => {
 		const lastQuote = quotes.last();
 		const prev = page.locator('[data-quote-prev]');
 		const next = page.locator('[data-quote-next]');
+		const status = page.locator('[data-quote-status]');
 
 		await expect(firstQuote).toHaveAttribute('aria-hidden', 'false');
 		await expect(secondQuote).toHaveAttribute('aria-hidden', 'true');
+		await expect(status).toHaveText('');
 
 		// Does not advance on its own.
 		await page.clock.fastForward(25_000);
@@ -195,6 +209,8 @@ test.describe('keyboard, motion, quotations, and no-JS fallback', () => {
 		await next.click();
 		await expect(firstQuote).toHaveAttribute('aria-hidden', 'true');
 		await expect(secondQuote).toHaveAttribute('aria-hidden', 'false');
+		const secondQuoteText = (await secondQuote.locator('blockquote').textContent())?.trim() ?? '';
+		await expect(status).toContainText(secondQuoteText);
 
 		// Previous returns to the first quote, then wraps to the last quote.
 		await prev.click();

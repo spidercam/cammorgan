@@ -3,6 +3,7 @@ import { initCursorAura } from './cursor-aura';
 const root = document.documentElement;
 const media = window.matchMedia('(prefers-color-scheme: dark)');
 const toggle = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
+const themeColorMetas = document.querySelectorAll<HTMLMetaElement>('meta[data-theme-color]');
 // Keep previews inert until the saved preference is applied. Without JS the
 // browser renders the same picture markup using the system color scheme.
 const darkSources: HTMLSourceElement[] = [];
@@ -27,6 +28,18 @@ function themeMedia() {
 	return explicit === 'dark' ? 'all' : explicit === 'light' ? 'not all' : '(prefers-color-scheme: dark)';
 }
 
+function syncThemeColor() {
+	const explicit = root.dataset.theme;
+	for (const meta of themeColorMetas) {
+		const tone = meta.dataset.themeColor;
+		meta.media = explicit
+			? explicit === tone
+				? 'all'
+				: 'not all'
+			: `(prefers-color-scheme: ${tone})`;
+	}
+}
+
 function syncButton() {
 	if (!toggle) return;
 	toggle.setAttribute(
@@ -40,6 +53,7 @@ const requestAuraFrame = initCursorAura(
 	isDarkTheme,
 );
 
+syncThemeColor();
 syncButton();
 
 toggle?.addEventListener('click', () => {
@@ -51,6 +65,7 @@ toggle?.addEventListener('click', () => {
 		// Ignore storage restrictions (e.g. private browsing).
 	}
 	for (const source of darkSources) source.media = themeMedia();
+	syncThemeColor();
 	syncButton();
 	requestAuraFrame();
 });

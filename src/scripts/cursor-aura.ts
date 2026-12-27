@@ -46,6 +46,10 @@ const LAYERS: readonly LayerSpec[] = [
 const CANVAS_SCALE = 0.5;
 const EPSILON_POS = 0.3;
 const EPSILON_ALPHA = 0.003;
+const LEAD_RATE = 6.32;
+const TRAIL_RATE = 2.76;
+const ALPHA_RATE = 5.0;
+const MAX_DT = 0.05;
 
 function drawGlow(
 	ctx: CanvasRenderingContext2D,
@@ -90,6 +94,7 @@ export function initCursorAura(
 	let targetAlpha = 0;
 	let initialized = false;
 	let rafId = 0;
+	let lastTime = 0;
 
 	const resize = () => {
 		width = window.innerWidth;
@@ -99,19 +104,27 @@ export function initCursorAura(
 		ctx.setTransform(CANVAS_SCALE, 0, 0, CANVAS_SCALE, 0, 0);
 	};
 
-	const draw = () => {
+	const draw = (now: number) => {
 		rafId = 0;
 		if (!isEnabled()) {
 			ctx.clearRect(0, 0, width, height);
 			alpha = 0;
+			lastTime = 0;
 			return;
 		}
 
-		leadX += (targetX - leadX) * 0.1;
-		leadY += (targetY - leadY) * 0.1;
-		trailX += (targetX - trailX) * 0.045;
-		trailY += (targetY - trailY) * 0.045;
-		alpha += (targetAlpha - alpha) * 0.08;
+		const dt = lastTime ? Math.min(MAX_DT, Math.max(0, (now - lastTime) / 1000)) : 1 / 60;
+		lastTime = now;
+
+		const leadStep = 1 - Math.exp(-LEAD_RATE * dt);
+		const trailStep = 1 - Math.exp(-TRAIL_RATE * dt);
+		const alphaStep = 1 - Math.exp(-ALPHA_RATE * dt);
+
+		leadX += (targetX - leadX) * leadStep;
+		leadY += (targetY - leadY) * leadStep;
+		trailX += (targetX - trailX) * trailStep;
+		trailY += (targetY - trailY) * trailStep;
+		alpha += (targetAlpha - alpha) * alphaStep;
 
 		ctx.clearRect(0, 0, width, height);
 
@@ -130,6 +143,8 @@ export function initCursorAura(
 
 		if (moving) {
 			rafId = window.requestAnimationFrame(draw);
+		} else {
+			lastTime = 0;
 		}
 	};
 
