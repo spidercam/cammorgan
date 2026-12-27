@@ -4,7 +4,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { quotes } from '../data/quotes';
 import { createPersonJsonLd, featuredProjects, hashInlineScript, site } from '../data/site';
 
-const previewWidths = [480, 720, 960];
+const previewWidths = [480, 720, 880];
 const previewSizes = '(max-width: 660px) 76vw, (max-width: 980px) 38vw, 410px';
 
 const projects = await Promise.all(
@@ -12,18 +12,18 @@ const projects = await Promise.all(
 		const [light, dark] = await Promise.all([
 			getImage({
 				src: project.lightImage,
-				width: 960,
+				width: 880,
 				widths: previewWidths,
 				format: 'webp',
-				quality: 80,
+				quality: 74,
 			}),
 			project.darkImage
 				? getImage({
 						src: project.darkImage,
-						width: 960,
+						width: 880,
 						widths: previewWidths,
 						format: 'webp',
-						quality: 80,
+						quality: 74,
 					})
 				: Promise.resolve(null),
 		]);

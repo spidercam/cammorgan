@@ -1,7 +1,8 @@
 import type { ImageMetadata } from 'astro';
 import bibleMarrowDark from '../assets/projects/bible-marrow-dark.png';
 import bibleMarrowLight from '../assets/projects/bible-marrow-light.png';
-import philosoflowImage from '../assets/projects/philosoflow.png';
+import philosoflowDark from '../assets/projects/philosoflow-dark.png';
+import philosoflowLight from '../assets/projects/philosoflow-light.png';
 import seishoDark from '../assets/projects/seisho-study-dark.png';
 import seishoLight from '../assets/projects/seisho-study-light.png';
 import theochronDark from '../assets/projects/theochron-dark.png';
@@ -107,7 +108,8 @@ export const featuredProjects: readonly FeaturedProject[] = [
 		shortDescription: 'Trace philosophical traditions with maps and timelines.',
 		aboutSummary:
 			'Interactive atlas of philosophical traditions from antiquity to modern thought with maps and illustrated timelines.',
-		lightImage: philosoflowImage,
+		lightImage: philosoflowLight,
+		darkImage: philosoflowDark,
 	},
 ];
 
