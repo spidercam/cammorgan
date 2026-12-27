@@ -1,0 +1,23 @@
+{
+  "exportKiB": 3444,
+  "loadMs": 5000,
+  "routes": {
+    "/": {
+      "jsKiB": 0,
+      "cssKiB": 9,
+      "imageKiB": 23,
+      "fontKiB": 64,
+      "totalKiB": 239
+    },
+    "/about/": {
+      "jsKiB": 0,
+      "cssKiB": 7,
+      "imageKiB": 6,
+      "fontKiB": 64,
+      "totalKiB": 183
+    }
+  },
+  "channel": "chrome",
+  "driver": "@playwright/test",
+  "buildSeconds": 45
+}

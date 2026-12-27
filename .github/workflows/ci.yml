@@ -60,7 +60,10 @@ jobs:
 
       - name: Build
         if: github.event_name != 'schedule'
-        run: pnpm build
+        run: |
+          SECONDS=0
+          pnpm build
+          echo "SITE_BUILD_SECONDS=$SECONDS" >> "$GITHUB_ENV"
 
       - name: Lint HTML
         if: github.event_name != 'schedule'
@@ -73,6 +76,10 @@ jobs:
       - name: Browser and accessibility tests
         if: github.event_name != 'schedule'
         run: pnpm test:e2e
+
+      - name: Check page budgets and accessibility
+        if: github.event_name != 'schedule'
+        run: node .github/scripts/site-check.mjs
 
       - name: Check links
         if: github.event_name != 'schedule'

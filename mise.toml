@@ -38,4 +38,9 @@ description = "Verify the production build and run browser and accessibility tes
 run = [
   "pnpm verify",
   "pnpm test:e2e",
+  "node .github/scripts/site-check.mjs",
 ]
+
+[tasks."test:site"]
+description = "Check the existing export against performance and accessibility budgets"
+run = "node .github/scripts/site-check.mjs"
