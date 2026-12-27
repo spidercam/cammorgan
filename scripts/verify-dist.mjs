@@ -201,6 +201,8 @@ function checkBudgets() {
 	const files = walkFiles('dist');
 	let cssTotal = 0;
 	let jsTotal = 0;
+	// Count shared scripts once, just like shared external bundles.
+	const inlineScripts = new Set();
 	let fontsTotal = 0;
 	let maxWebp = 0;
 	let maxHtml = 0;
@@ -209,6 +211,14 @@ function checkBudgets() {
 		const size = statSync(file).size;
 		if (file.endsWith('.html')) {
 			maxHtml = Math.max(maxHtml, size);
+			const html = readFileSync(file, 'utf8');
+			for (const [, attrs, body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+				if (/\ssrc\s*=/i.test(attrs)) continue;
+				const type = attrs.match(/\stype\s*=\s*["']?([^"'\s>]+)/i)?.[1] ?? '';
+				if (/^(?:module|(?:text|application)\/(?:java|ecma)script)?$/i.test(type)) {
+					inlineScripts.add(body);
+				}
+			}
 			if (size > BUDGETS.htmlMaxBytes) {
 				fail(`${file} is ${size} B (budget: <= ${BUDGETS.htmlMaxBytes} B)`);
 			}
@@ -232,6 +242,7 @@ function checkBudgets() {
 	if (cssTotal > BUDGETS.cssTotalMaxBytes) {
 		fail(`Total CSS is ${cssTotal} B (budget: <= ${BUDGETS.cssTotalMaxBytes} B)`);
 	}
+	for (const script of inlineScripts) jsTotal += Buffer.byteLength(script);
 	if (jsTotal > BUDGETS.jsTotalMaxBytes) {
 		fail(`Total JS is ${jsTotal} B (budget: <= ${BUDGETS.jsTotalMaxBytes} B)`);
 	}
@@ -246,7 +257,7 @@ function checkBudgets() {
 
 	const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
 	console.log(
-		`Budgets OK — max HTML: ${kb(maxHtml)}, CSS: ${kb(cssTotal)}, JS: ${kb(jsTotal)}, fonts: ${kb(fontsTotal)}, max WebP: ${kb(maxWebp)}, OG: ${kb(ogSize)}`,
+		`Build sizes — max HTML: ${kb(maxHtml)}, CSS: ${kb(cssTotal)}, JS: ${kb(jsTotal)}, fonts: ${kb(fontsTotal)}, max WebP: ${kb(maxWebp)}, OG: ${kb(ogSize)}`,
 	);
 }
 

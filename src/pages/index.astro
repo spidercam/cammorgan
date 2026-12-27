@@ -99,30 +99,32 @@ Astro.csp.insertScriptHash(await hashInlineScript(structuredDataJson));
 					<a class={`project-card project-card--${project.tone}`} href={project.href}>
 						<div class="preview">
 							<div class="window">
-								<picture>
-									{
-										project.dark && (
-											<source
-												data-theme-source="dark"
-												media="(prefers-color-scheme: dark)"
-												srcset={project.dark.srcSet.attribute}
-												sizes={previewSizes}
-												type="image/webp"
-											/>
-										)
-									}
-									<img
-										src={project.light.src}
-										srcset={project.light.srcSet.attribute}
-										sizes={previewSizes}
-										width={project.light.attributes.width}
-										height={project.light.attributes.height}
-										alt=""
-										class="preview-img"
-										loading="eager"
-										decoding="async"
-									/>
-								</picture>
+								<noscript data-preview>
+									<picture>
+										{
+											project.dark && (
+												<source
+													data-theme-source="dark"
+													media="(prefers-color-scheme: dark)"
+													srcset={project.dark.srcSet.attribute}
+													sizes={previewSizes}
+													type="image/webp"
+												/>
+											)
+										}
+										<img
+											src={project.light.src}
+											srcset={project.light.srcSet.attribute}
+											sizes={previewSizes}
+											width={project.light.attributes.width}
+											height={project.light.attributes.height}
+											alt=""
+											class="preview-img"
+											loading="eager"
+											decoding="async"
+										/>
+									</picture>
+								</noscript>
 							</div>
 						</div>
 						<span class="project-title">{project.name}</span>

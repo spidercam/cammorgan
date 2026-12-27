@@ -14,21 +14,70 @@ function stubExternalAnalytics(page: Page) {
 	);
 }
 
-test('cold page loads stay within request and byte budgets', async ({ page }) => {
-	await stubExternalAnalytics(page);
-	for (const path of ['/', '/about/', '/404.html']) {
-		await page.goto(path);
-		await page.evaluate(() => document.fonts.ready);
-		const { requests, bytes } = await page.evaluate(() => {
-			const entries = [...performance.getEntriesByType('navigation'), ...performance.getEntriesByType('resource')]
-				.filter((entry) => new URL(entry.name).origin === location.origin) as PerformanceResourceTiming[];
-			return { requests: entries.length, bytes: entries.reduce((sum, entry) => sum + entry.decodedBodySize, 0) };
+async function checkPageBudget(page: Page, path: string) {
+	await page.goto(path);
+	await page.evaluate(async () => {
+		await document.fonts.ready;
+		await Promise.all(Array.from(document.images, (img) => img.decode()));
+	});
+	const { requests, bytes } = await page.evaluate(() => {
+		const entries = [...performance.getEntriesByType('navigation'), ...performance.getEntriesByType('resource')]
+			.filter((entry) => new URL(entry.name).origin === location.origin) as PerformanceResourceTiming[];
+		return { requests: entries.length, bytes: entries.reduce((sum, entry) => sum + entry.decodedBodySize, 0) };
+	});
+	expect(bytes, path).toBeGreaterThan(0);
+	expect(bytes, path).toBeLessThanOrEqual(400 * 1024);
+	expect(requests, path).toBeLessThanOrEqual(20);
+}
+
+for (const device of [
+	{ width: 1440, height: 900, scale: 1 },
+	{ width: 390, height: 844, scale: 3 },
+]) {
+	test.describe(`cold loads at ${device.width}px (${device.scale}x)`, () => {
+		test.use({
+			viewport: { width: device.width, height: device.height },
+			deviceScaleFactor: device.scale,
 		});
-		expect(bytes, path).toBeGreaterThan(0);
-		expect(bytes, path).toBeLessThanOrEqual(400 * 1024);
-		expect(requests, path).toBeLessThanOrEqual(20);
-	}
-});
+
+		for (const scheme of ['light', 'dark'] as const) {
+			const opposite = scheme === 'light' ? 'dark' : 'light';
+			for (const saved of [undefined, opposite]) {
+				test(`stays within budget and loads only active previews (system ${scheme}, saved ${saved ?? 'none'})`, async ({ page }) => {
+					await stubExternalAnalytics(page);
+					await page.emulateMedia({ colorScheme: scheme });
+					if (saved) {
+						await page.addInitScript((theme) => localStorage.setItem('theme', theme), saved);
+					} else {
+						for (const path of ['/about/', '/404.html']) await checkPageBudget(page, path);
+					}
+
+					const webpRequests: string[] = [];
+					page.on('request', (req) => {
+						if (req.url().endsWith('.webp')) webpRequests.push(req.url());
+					});
+
+					await checkPageBudget(page, '/');
+					const previews = page.locator('.preview-img');
+					await expect(previews).toHaveCount(4);
+					expect(webpRequests).toHaveLength(5);
+					expect(webpRequests).toContain(new URL('/assets/images/sheen.webp', page.url()).href);
+					for (const url of webpRequests) {
+						if (!url.endsWith('/assets/images/sheen.webp')) expect(url).toContain(`-${saved ?? scheme}.`);
+					}
+
+					await page.click('[data-theme-toggle]');
+					const next = saved ? scheme : opposite;
+					await expect(page.locator('html')).toHaveAttribute('data-theme', next);
+					await expect.poll(() => previews.evaluateAll(
+						(images, theme) => images.every((img) => (img as HTMLImageElement).currentSrc.includes(`-${theme}.`)),
+						next,
+					)).toBe(true);
+				});
+			}
+		}
+	});
+}
 
 test.describe('layout, images, and console health', () => {
 	for (const viewport of [
@@ -76,59 +125,6 @@ test.describe('layout, images, and console health', () => {
 			expect(errors).toEqual([]);
 		});
 	}
-
-	test('downloads only the active theme project screenshots on initial load', async ({
-		browser,
-	}) => {
-		for (const scheme of ['light', 'dark'] as const) {
-			const context = await browser.newContext({
-				colorScheme: scheme,
-				viewport: { width: 1440, height: 900 },
-			});
-			const page = await context.newPage();
-			await stubExternalAnalytics(page);
-
-			const webpRequests: string[] = [];
-			page.on('request', (req) => {
-				const url = req.url();
-				if (url.endsWith('.webp')) webpRequests.push(url);
-			});
-
-			await page.goto('/');
-			// Wait for the initial images themselves, including responsive picture sources.
-			await page.evaluate(async () => {
-				await Promise.all(Array.from(document.images, (img) => img.decode()));
-			});
-
-			expect(webpRequests).toHaveLength(5);
-			expect(webpRequests).toContain(new URL('/assets/images/sheen.webp', page.url()).href);
-			const opposite = scheme === 'light' ? 'dark' : 'light';
-			for (const url of webpRequests) {
-				if (url.endsWith('/assets/images/sheen.webp')) continue;
-				expect(url).not.toContain(`-${opposite}.`);
-			}
-
-			// Toggling theme switches to the opposite theme's screenshots for theme-aware previews.
-			await page.click('[data-theme-toggle]');
-			await expect
-				.poll(async () =>
-					page.evaluate(() =>
-						[...document.querySelectorAll<HTMLSourceElement>('source[data-theme-source="dark"]')].every(
-							(source) => {
-								const img = source.parentElement?.querySelector<HTMLImageElement>('.preview-img');
-								return Boolean(
-									img?.currentSrc.includes(`-${document.documentElement.dataset.theme}.`),
-								);
-							},
-						),
-					),
-				)
-				.toBe(true);
-			expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(opposite);
-
-			await context.close();
-		}
-	});
 });
 
 test.describe('theme persistence and navigation', () => {
@@ -236,6 +232,7 @@ test.describe('keyboard, motion, quotations, and no-JS fallback', () => {
 		await page.goto('/');
 
 		await expect(page.locator('html')).toHaveClass(/no-js/);
+		await expect(page.locator('.preview-img')).toHaveCount(4);
 		await expect(page.locator('[data-theme-toggle]')).toBeHidden();
 		await expect(page.locator('[data-quote-prev]')).toBeHidden();
 		await expect(page.locator('[data-quote-next]')).toBeHidden();

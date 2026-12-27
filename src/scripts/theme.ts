@@ -3,20 +3,28 @@ import { initCursorAura } from './cursor-aura';
 const root = document.documentElement;
 const media = window.matchMedia('(prefers-color-scheme: dark)');
 const toggle = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
-const darkSources = document.querySelectorAll<HTMLSourceElement>('source[data-theme-source="dark"]');
+// Keep previews inert until the saved preference is applied. Without JS the
+// browser renders the same picture markup using the system color scheme.
+const darkSources: HTMLSourceElement[] = [];
+for (const preview of document.querySelectorAll('noscript[data-preview]')) {
+	const template = document.createElement('template');
+	template.innerHTML = preview.textContent;
+	const source = template.content.querySelector<HTMLSourceElement>('source[data-theme-source="dark"]');
+	if (source) {
+		source.media = themeMedia();
+		darkSources.push(source);
+	}
+	preview.replaceWith(template.content);
+}
 
 function isDarkTheme(): boolean {
 	const explicit = root.dataset.theme;
 	return explicit === 'dark' || (!explicit && media.matches);
 }
 
-function syncThemePictures() {
+function themeMedia() {
 	const explicit = root.dataset.theme;
-	const mediaQuery =
-		explicit === 'dark' ? 'all' : explicit === 'light' ? 'not all' : '(prefers-color-scheme: dark)';
-	for (const source of darkSources) {
-		source.media = mediaQuery;
-	}
+	return explicit === 'dark' ? 'all' : explicit === 'light' ? 'not all' : '(prefers-color-scheme: dark)';
 }
 
 function syncButton() {
@@ -32,7 +40,6 @@ const requestAuraFrame = initCursorAura(
 	isDarkTheme,
 );
 
-syncThemePictures();
 syncButton();
 
 toggle?.addEventListener('click', () => {
@@ -43,13 +50,12 @@ toggle?.addEventListener('click', () => {
 	} catch {
 		// Ignore storage restrictions (e.g. private browsing).
 	}
-	syncThemePictures();
+	for (const source of darkSources) source.media = themeMedia();
 	syncButton();
 	requestAuraFrame();
 });
 
 media.addEventListener('change', () => {
-	syncThemePictures();
 	syncButton();
 	requestAuraFrame();
 });
