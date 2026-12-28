@@ -35,7 +35,7 @@ export default defineConfig({
         "default-src 'none'",
         "img-src 'self'",
         "font-src 'self'",
-        "connect-src https://cloudflareinsights.com",
+        "connect-src 'self' https://cloudflareinsights.com",
         "base-uri 'none'",
         "form-action 'none'",
       ],

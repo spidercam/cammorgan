@@ -15,9 +15,6 @@ const {
 	noindex = false,
 } = Astro.props;
 
-const cfBeacon = JSON.stringify({
-	token: '0a53d0f3f4224fe9955d2bcff5f37adc', // gitleaks:allow
-});
 const normalizedPath =
 	Astro.url.pathname === '/' || Astro.url.pathname.endsWith('/')
 		? Astro.url.pathname
@@ -155,12 +152,6 @@ Astro.csp.insertScriptHash(await hashInlineScript(themeInitScript));
 		<script>
 			import '../scripts/theme';
 		</script>
-		<script
-			is:inline
-			defer
-			src="https://static.cloudflareinsights.com/beacon.min.js"
-			data-cf-beacon={cfBeacon}
-		></script>
 	</body>
 </html>
 

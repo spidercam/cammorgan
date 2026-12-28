@@ -4,16 +4,6 @@ import { expect, test, type Page } from '@playwright/test';
 const captureHome =
 	(globalThis as { process?: { env?: { CAPTURE_HOME?: string } } }).process?.env?.CAPTURE_HOME === '1';
 
-function stubExternalAnalytics(page: Page) {
-	return page.route('https://static.cloudflareinsights.com/**', (route) =>
-		route.fulfill({
-			status: 200,
-			contentType: 'application/javascript',
-			body: '',
-		}),
-	);
-}
-
 async function checkPageBudget(page: Page, path: string) {
 	await page.goto(path);
 	await page.evaluate(async () => {
@@ -44,7 +34,6 @@ for (const device of [
 			const opposite = scheme === 'light' ? 'dark' : 'light';
 			for (const saved of [undefined, opposite]) {
 				test(`stays within budget and loads only active previews (system ${scheme}, saved ${saved ?? 'none'})`, async ({ page }) => {
-					await stubExternalAnalytics(page);
 					await page.emulateMedia({ colorScheme: scheme });
 					if (saved) {
 						await page.addInitScript((theme) => localStorage.setItem('theme', theme), saved);
@@ -95,7 +84,6 @@ test.describe('layout, images, and console health', () => {
 		test(`renders homepage and about without overflow or errors at ${viewport.name}`, async ({
 			page,
 		}) => {
-			await stubExternalAnalytics(page);
 			await page.setViewportSize({ width: viewport.width, height: viewport.height });
 
 			const errors: string[] = [];
@@ -136,7 +124,6 @@ test.describe('layout, images, and console health', () => {
 
 test.describe('theme persistence and navigation', () => {
 	test('persists manual theme choice across pages and reloads', async ({ page }) => {
-		await stubExternalAnalytics(page);
 		await page.emulateMedia({ colorScheme: 'light' });
 		await page.goto('/');
 
@@ -171,7 +158,6 @@ test.describe('theme persistence and navigation', () => {
 
 test.describe('keyboard, motion, quotations, and no-JS fallback', () => {
 	test('skip-to-content link moves focus to main content', async ({ page }) => {
-		await stubExternalAnalytics(page);
 		await page.goto('/');
 
 		await page.keyboard.press('Tab');
@@ -185,7 +171,6 @@ test.describe('keyboard, motion, quotations, and no-JS fallback', () => {
 	test('navigates quotations with previous and next arrows without auto-rotating', async ({
 		page,
 	}) => {
-		await stubExternalAnalytics(page);
 		await page.clock.install();
 		await page.goto('/');
 
@@ -228,7 +213,6 @@ test.describe('keyboard, motion, quotations, and no-JS fallback', () => {
 	});
 
 	test('keeps quotation arrows usable under prefers-reduced-motion', async ({ page }) => {
-		await stubExternalAnalytics(page);
 		await page.emulateMedia({ reducedMotion: 'reduce' });
 		await page.goto('/');
 
@@ -270,7 +254,6 @@ test.describe('axe accessibility audit', () => {
 	for (const scheme of ['light', 'dark'] as const) {
 		for (const path of ['/', '/about/', '/404.html']) {
 			test(`has zero WCAG A/AA violations on ${path} (${scheme})`, async ({ page }) => {
-				await stubExternalAnalytics(page);
 				await page.emulateMedia({ colorScheme: scheme });
 				await page.goto(path);
 				await page.evaluate(() => document.fonts.ready);
