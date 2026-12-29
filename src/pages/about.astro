@@ -4,7 +4,7 @@ import {
 	createPersonJsonLd,
 	documents,
 	featuredProjects,
-	hashInlineScript,
+	serializeJsonLd,
 	site,
 } from '../data/site';
 
@@ -135,11 +135,7 @@ const structuredData = {
 	],
 };
 
-const structuredDataJson = JSON.stringify(structuredData);
-if (!Astro.csp) {
-	throw new Error('CSP is required so the JSON-LD script can be hashed');
-}
-Astro.csp.insertScriptHash(await hashInlineScript(structuredDataJson));
+const structuredDataJson = serializeJsonLd(structuredData);
 ---
 
 <BaseLayout

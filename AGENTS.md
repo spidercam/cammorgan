@@ -29,9 +29,10 @@ pnpm lint         # html-validate on dist/ (run after build)
 pnpm verify:dist  # required files, SEO metadata, and performance budgets in dist/
 pnpm test:e2e     # Playwright browser regression and axe accessibility tests
 pnpm verify       # check + build + lint + verify:dist
+mise run test:site # page performance and accessibility budgets (node .github/scripts/site-check.mjs)
 ```
 
-Treat `pnpm verify` and `pnpm test:e2e` as the required checks.
+Treat `pnpm verify`, `pnpm test:e2e`, and `mise run test:site` (or `node .github/scripts/site-check.mjs`) as the required checks.
 
 ## Git: commit only to master
 
@@ -115,7 +116,8 @@ Astro/Vite use prebuilt platform packages from the lockfile.
 
 1. `pnpm verify` (type check, build, HTML lint, required files, SEO checks, and performance budgets)
 2. `pnpm test:e2e` (Playwright browser regression and axe WCAG A/AA checks across desktop, mobile, light, dark, keyboard, reduced-motion, and no-JS)
-3. For UI, layout, or styling changes, also visually inspect the homepage in a browser (desktop and a narrow viewport). Run step 2 with `CAPTURE_HOME=1 pnpm test:e2e` to capture the built homepage in the existing Chrome sessions. Inspect the fresh `.cache/home-desktop-1440.png` and `.cache/home-mobile-390.png` after the tests pass. Use an interactive preview for anything the captures cannot show.
+3. `mise run test:site` (or `node .github/scripts/site-check.mjs`) to check page budgets and accessibility against the built `dist/`
+4. For UI, layout, or styling changes, also visually inspect the homepage in a browser (desktop and a narrow viewport). Run step 2 with `CAPTURE_HOME=1 pnpm test:e2e` to capture the built homepage in the existing Chrome sessions. Inspect the fresh `.cache/home-desktop-1440.png` and `.cache/home-mobile-390.png` after the tests pass. Use an interactive preview for anything the captures cannot show.
 
 Do not change Render dashboard settings from the agent. `www.cammorgan.com` is served by the Worker. The apex 301s to `www`. Cameron deletes the Render static site named `cammorgan`.
 

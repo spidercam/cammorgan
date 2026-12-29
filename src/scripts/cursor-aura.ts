@@ -93,6 +93,7 @@ export function initCursorAura(
 	let alpha = 0;
 	let targetAlpha = 0;
 	let initialized = false;
+	let attached = false;
 	let rafId = 0;
 	let lastTime = 0;
 
@@ -154,41 +155,67 @@ export function initCursorAura(
 		}
 	};
 
-	resize();
-	window.addEventListener('resize', () => {
+	const onResize = () => {
 		resize();
 		if (alpha > EPSILON_ALPHA) requestFrame();
-	});
+	};
 
-	window.addEventListener(
-		'pointermove',
-		(event) => {
-			if (event.pointerType === 'touch' || !isEnabled()) return;
-			targetX = event.clientX;
-			targetY = event.clientY;
-			if (!initialized) {
-				leadX = trailX = targetX;
-				leadY = trailY = targetY;
-				initialized = true;
-			}
-			targetAlpha = 1;
-			requestFrame();
-		},
-		{ passive: true },
-	);
+	const onPointerMove = (event: PointerEvent) => {
+		if (event.pointerType === 'touch' || !isEnabled()) return;
+		targetX = event.clientX;
+		targetY = event.clientY;
+		if (!initialized) {
+			leadX = trailX = targetX;
+			leadY = trailY = targetY;
+			initialized = true;
+		}
+		targetAlpha = 1;
+		requestFrame();
+	};
 
 	const fadeOut = () => {
 		targetAlpha = 0;
 		requestFrame();
 	};
-	document.documentElement.addEventListener('pointerleave', fadeOut);
-	window.addEventListener('blur', fadeOut);
+
+	const attach = () => {
+		if (attached) return;
+		attached = true;
+		resize();
+		window.addEventListener('resize', onResize);
+		window.addEventListener('pointermove', onPointerMove, { passive: true });
+		document.documentElement.addEventListener('pointerleave', fadeOut);
+		window.addEventListener('blur', fadeOut);
+	};
+
+	const detach = () => {
+		if (rafId) {
+			window.cancelAnimationFrame(rafId);
+			rafId = 0;
+		}
+		targetAlpha = 0;
+		alpha = 0;
+		lastTime = 0;
+		initialized = false;
+		if (attached) {
+			attached = false;
+			window.removeEventListener('resize', onResize);
+			window.removeEventListener('pointermove', onPointerMove);
+			document.documentElement.removeEventListener('pointerleave', fadeOut);
+			window.removeEventListener('blur', fadeOut);
+			ctx.clearRect(0, 0, width, height);
+		}
+	};
+
+	if (isEnabled()) {
+		attach();
+	}
 
 	const handleCapabilityChange = () => {
-		if (!isEnabled()) {
-			targetAlpha = 0;
-			alpha = 0;
-			ctx.clearRect(0, 0, width, height);
+		if (isEnabled()) {
+			attach();
+		} else {
+			detach();
 		}
 	};
 	finePointer.addEventListener('change', handleCapabilityChange);

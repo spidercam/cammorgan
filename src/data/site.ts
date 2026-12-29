@@ -136,6 +136,10 @@ export function createPersonJsonLd(description: string = site.defaultDescription
 	};
 }
 
+export function serializeJsonLd(data: unknown): string {
+	return JSON.stringify(data).replaceAll('<', '\\u003c');
+}
+
 export async function hashInlineScript(source: string): Promise<`sha256-${string}`> {
 	const digest = new Uint8Array(
 		await crypto.subtle.digest('SHA-256', new TextEncoder().encode(source)),

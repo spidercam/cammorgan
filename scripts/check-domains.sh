@@ -209,7 +209,7 @@ curl_probe() {
 		code="${code//$'\r'/}"
 		if [[ "$status" -eq 0 ]]; then
 			case "$code" in
-			408 | 429 | 500 | 502 | 503 | 504 | 520 | 521 | 522 | 523 | 524) ;;
+			408 | 429 | 500 | 502 | 503 | 504 | 520 | 521 | 522 | 523 | 524 | 525 | 526 | 527) ;;
 			*)
 				printf '%s' "$code"
 				return 0
@@ -710,7 +710,14 @@ check_certificate() {
 		delay=$((delay * 2))
 	done
 	expiry="${raw#notAfter=}"
-	if ! end_epoch=$(date -u -d "$expiry" +%s); then
+	if ! end_epoch=$(
+		python3 -c '
+import sys
+from datetime import datetime, timezone
+dt = datetime.strptime(sys.argv[1].strip(), "%b %d %H:%M:%S %Y %Z").replace(tzinfo=timezone.utc)
+print(int(dt.timestamp()))
+' "$expiry" 2>/dev/null
+	); then
 		echo "certificate ${host}: could not parse notAfter '${expiry}'" >&2
 		echo "::error::${host} certificate expiry date '${expiry}' could not be parsed"
 		append_step_summary "| ${host} | ${expiry} |  |"

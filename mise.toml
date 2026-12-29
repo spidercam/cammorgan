@@ -44,3 +44,7 @@ run = [
 [tasks."test:site"]
 description = "Check the existing export against performance and accessibility budgets"
 run = "node .github/scripts/site-check.mjs"
+
+[tasks."lint:sh"]
+description = "Lint shell scripts with shellcheck"
+run = "mise x shellcheck@0.11.0 -- shellcheck -x scripts/check-domains.sh"

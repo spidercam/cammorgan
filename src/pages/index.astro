@@ -2,7 +2,7 @@
 import { getImage } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { quotes } from '../data/quotes';
-import { createPersonJsonLd, featuredProjects, hashInlineScript, site } from '../data/site';
+import { createPersonJsonLd, featuredProjects, serializeJsonLd, site } from '../data/site';
 
 const previewWidths = [480, 720, 880];
 const previewSizes = '(max-width: 660px) 76vw, (max-width: 980px) 38vw, 410px';
@@ -71,11 +71,7 @@ const structuredData = {
 		},
 	],
 };
-const structuredDataJson = JSON.stringify(structuredData);
-if (!Astro.csp) {
-	throw new Error('CSP is required so the JSON-LD script can be hashed');
-}
-Astro.csp.insertScriptHash(await hashInlineScript(structuredDataJson));
+const structuredDataJson = serializeJsonLd(structuredData);
 ---
 
 <BaseLayout>
