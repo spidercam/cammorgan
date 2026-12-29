@@ -1,8 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
+import { PAGE_BUDGETS } from '../scripts/budgets.mjs';
 
 const captureHome =
-	(globalThis as { process?: { env?: { CAPTURE_HOME?: string } } }).process?.env?.CAPTURE_HOME === '1';
+	(globalThis as { process?: { env?: { CAPTURE_HOME?: string } } }).process?.env?.CAPTURE_HOME ===
+	'1';
 
 async function checkPageBudget(page: Page, path: string) {
 	await page.goto(path);
@@ -11,13 +13,20 @@ async function checkPageBudget(page: Page, path: string) {
 		await Promise.all(Array.from(document.images, (img) => img.decode()));
 	});
 	const { requests, bytes } = await page.evaluate(() => {
-		const entries = [...performance.getEntriesByType('navigation'), ...performance.getEntriesByType('resource')]
-			.filter((entry) => new URL(entry.name).origin === location.origin) as PerformanceResourceTiming[];
-		return { requests: entries.length, bytes: entries.reduce((sum, entry) => sum + entry.decodedBodySize, 0) };
+		const entries = [
+			...performance.getEntriesByType('navigation'),
+			...performance.getEntriesByType('resource'),
+		].filter(
+			(entry) => new URL(entry.name).origin === location.origin,
+		) as PerformanceResourceTiming[];
+		return {
+			requests: entries.length,
+			bytes: entries.reduce((sum, entry) => sum + entry.decodedBodySize, 0),
+		};
 	});
 	expect(bytes, path).toBeGreaterThan(0);
-	expect(bytes, path).toBeLessThanOrEqual(400 * 1024);
-	expect(requests, path).toBeLessThanOrEqual(20);
+	expect(bytes, path).toBeLessThanOrEqual(PAGE_BUDGETS.decodedBodyMaxBytes);
+	expect(requests, path).toBeLessThanOrEqual(PAGE_BUDGETS.maxRequests);
 }
 
 for (const device of [
@@ -33,7 +42,9 @@ for (const device of [
 		for (const scheme of ['light', 'dark'] as const) {
 			const opposite = scheme === 'light' ? 'dark' : 'light';
 			for (const saved of [undefined, opposite]) {
-				test(`stays within budget and loads only active previews (system ${scheme}, saved ${saved ?? 'none'})`, async ({ page }) => {
+				test(`stays within budget and loads only active previews (system ${scheme}, saved ${saved ?? 'none'})`, async ({
+					page,
+				}) => {
 					await page.emulateMedia({ colorScheme: scheme });
 					if (saved) {
 						await page.addInitScript((theme) => localStorage.setItem('theme', theme), saved);
@@ -52,7 +63,8 @@ for (const device of [
 					expect(webpRequests).toHaveLength(5);
 					expect(webpRequests).toContain(new URL('/assets/images/sheen.webp', page.url()).href);
 					for (const url of webpRequests) {
-						if (!url.endsWith('/assets/images/sheen.webp')) expect(url).toContain(`-${saved ?? scheme}.`);
+						if (!url.endsWith('/assets/images/sheen.webp'))
+							expect(url).toContain(`-${saved ?? scheme}.`);
 					}
 
 					await page.click('[data-theme-toggle]');
@@ -65,10 +77,17 @@ for (const device of [
 					await expect(
 						page.locator(`meta[data-theme-color="${next === 'dark' ? 'light' : 'dark'}"]`),
 					).toHaveAttribute('media', 'not all');
-					await expect.poll(() => previews.evaluateAll(
-						(images, theme) => images.every((img) => (img as HTMLImageElement).currentSrc.includes(`-${theme}.`)),
-						next,
-					)).toBe(true);
+					await expect
+						.poll(() =>
+							previews.evaluateAll(
+								(images, theme) =>
+									images.every((img) =>
+										(img as HTMLImageElement).currentSrc.includes(`-${theme}.`),
+									),
+								next,
+							),
+						)
+						.toBe(true);
 				});
 			}
 		}
@@ -241,8 +260,8 @@ test.describe('keyboard, motion, quotations, and no-JS fallback', () => {
 			'false',
 		);
 
-		const brokenImages = await page.evaluate(() =>
-			[...document.images].filter((img) => !img.complete || img.naturalWidth === 0).length,
+		const brokenImages = await page.evaluate(
+			() => [...document.images].filter((img) => !img.complete || img.naturalWidth === 0).length,
 		);
 		expect(brokenImages).toBe(0);
 

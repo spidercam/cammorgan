@@ -10,7 +10,9 @@ const darkSources: HTMLSourceElement[] = [];
 for (const preview of document.querySelectorAll('noscript[data-preview]')) {
 	const template = document.createElement('template');
 	template.innerHTML = preview.textContent;
-	const source = template.content.querySelector<HTMLSourceElement>('source[data-theme-source="dark"]');
+	const source = template.content.querySelector<HTMLSourceElement>(
+		'source[data-theme-source="dark"]',
+	);
 	if (source) {
 		source.media = themeMedia();
 		darkSources.push(source);
@@ -25,7 +27,11 @@ function isDarkTheme(): boolean {
 
 function themeMedia() {
 	const explicit = root.dataset.theme;
-	return explicit === 'dark' ? 'all' : explicit === 'light' ? 'not all' : '(prefers-color-scheme: dark)';
+	return explicit === 'dark'
+		? 'all'
+		: explicit === 'light'
+			? 'not all'
+			: '(prefers-color-scheme: dark)';
 }
 
 function syncThemeColor() {
@@ -42,10 +48,7 @@ function syncThemeColor() {
 
 function syncButton() {
 	if (!toggle) return;
-	toggle.setAttribute(
-		'aria-label',
-		isDarkTheme() ? 'Switch to light mode' : 'Switch to dark mode',
-	);
+	toggle.setAttribute('aria-label', isDarkTheme() ? 'Switch to light mode' : 'Switch to dark mode');
 }
 
 const requestAuraFrame = initCursorAura(

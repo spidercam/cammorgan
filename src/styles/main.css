@@ -42,18 +42,16 @@
 		--color-card-warm-start: light-dark(#f3e7d5, #805a47);
 		--color-card-warm-end: light-dark(#dec1a2, #473629);
 		--color-card-ring: light-dark(rgb(54 90 138 / 0.08), rgb(198 226 255 / 0.1));
-		--color-window-shadow:
-			0 10px 32px rgb(13 40 73 / 0.22),
-			0 2px 5px rgb(16 36 56 / 0.08);
+		--color-window-shadow: 0 10px 32px rgb(13 40 73 / 0.22), 0 2px 5px rgb(16 36 56 / 0.08);
 
 		--page-width: min(90%, 980px);
 	}
 
-	:root[data-theme='light'] {
+	:root[data-theme="light"] {
 		color-scheme: light;
 	}
 
-	:root[data-theme='dark'] {
+	:root[data-theme="dark"] {
 		color-scheme: dark;
 	}
 }
@@ -70,7 +68,7 @@
 	}
 
 	body::before {
-		content: '';
+		content: "";
 		position: fixed;
 		inset: 0;
 		z-index: -2;
@@ -82,13 +80,13 @@
 	}
 
 	body::after {
-		content: '';
+		content: "";
 		position: fixed;
 		inset: 0;
 		z-index: 3;
 		pointer-events: none;
 		opacity: 0.066;
-		background-image: url('/assets/images/noise.svg');
+		background-image: url("/assets/images/noise.svg");
 	}
 
 	a {
@@ -120,20 +118,20 @@
 	}
 
 	@media (prefers-color-scheme: dark) {
-		:root:not([data-theme='light']) .theme-light-only {
+		:root:not([data-theme="light"]) .theme-light-only {
 			display: none;
 		}
 
-		:root:not([data-theme='light']) .theme-dark-only {
+		:root:not([data-theme="light"]) .theme-dark-only {
 			display: block;
 		}
 	}
 
-	:root[data-theme='dark'] .theme-light-only {
+	:root[data-theme="dark"] .theme-light-only {
 		display: none;
 	}
 
-	:root[data-theme='dark'] .theme-dark-only {
+	:root[data-theme="dark"] .theme-dark-only {
 		display: block;
 	}
 }

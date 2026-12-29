@@ -48,6 +48,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Lint code
+        run: pnpm lint:code
+
       - name: Check
         run: pnpm check
 
@@ -58,7 +61,7 @@ jobs:
           echo "SITE_BUILD_SECONDS=$SECONDS" >> "$GITHUB_ENV"
 
       - name: Lint HTML
-        run: pnpm lint
+        run: pnpm lint:html
 
       - name: Verify build assets
         run: pnpm verify:dist

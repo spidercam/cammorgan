@@ -1,19 +1,9 @@
 // @ts-check
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
+import { BUILD_BUDGETS } from './budgets.mjs';
 
 const SITE_URL = 'https://www.cammorgan.com';
-
-const BUDGETS = {
-	htmlMaxBytes: 32 * 1024,
-	cssTotalMaxBytes: 16 * 1024,
-	jsTotalMaxBytes: 12 * 1024,
-	fontMaxBytes: 55 * 1024,
-	fontsTotalMaxBytes: 150 * 1024,
-	webpMaxBytes: 45 * 1024,
-	ogImageMaxBytes: 50 * 1024,
-	maxFontPreloads: 2,
-};
 
 /** @param {string} message */
 function fail(message) {
@@ -111,16 +101,16 @@ function extractMeta(html, attr, name) {
 
 function checkDocumentSizeHints() {
 	const siteSource = readFileSync('src/data/site.ts', 'utf8');
-	const docsBlock = siteSource.match(/export\s+const\s+documents\s*=\s*\{([\s\S]*?)\}\s*as\s+const;/)?.[1];
+	const docsBlock = siteSource.match(
+		/export\s+const\s+documents\s*=\s*\{([\s\S]*?)\}\s*as\s+const;/,
+	)?.[1];
 	if (!docsBlock) {
 		fail('Could not locate documents definition in src/data/site.ts');
 		return;
 	}
 
 	const entries = [
-		...docsBlock.matchAll(
-			/href:\s*['"]([^'"]+\.pdf)['"][\s\S]*?sizeHint:\s*['"]([^'"]+)['"]/g,
-		),
+		...docsBlock.matchAll(/href:\s*['"]([^'"]+\.pdf)['"][\s\S]*?sizeHint:\s*['"]([^'"]+)['"]/g),
 	];
 	if (entries.length === 0) {
 		fail('No PDF sizeHint entries found in src/data/site.ts');
@@ -199,7 +189,9 @@ function checkSeo() {
 			);
 		}
 
-		const canonicalHref = html.match(/<link\b[^>]*rel=["']canonical["'][^>]*href=["']([^"']+)["']/i)?.[1];
+		const canonicalHref = html.match(
+			/<link\b[^>]*rel=["']canonical["'][^>]*href=["']([^"']+)["']/i,
+		)?.[1];
 		if (canonicalHref !== canonical) {
 			fail(`${file} canonical URL is "${canonicalHref}", expected "${canonical}"`);
 		}
@@ -226,7 +218,9 @@ function checkSeo() {
 		}
 
 		const jsonLdMatches = [
-			...html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi),
+			...html.matchAll(
+				/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi,
+			),
 		];
 		if (jsonLdMatches.length === 0) {
 			fail(`${file} is missing JSON-LD structured data`);
@@ -238,15 +232,18 @@ function checkSeo() {
 						fail(`${file} JSON-LD must declare @context "https://schema.org" and @graph array`);
 					}
 				} catch (error) {
-					fail(`${file} has invalid JSON-LD: ${error instanceof Error ? error.message : String(error)}`);
+					fail(
+						`${file} has invalid JSON-LD: ${error instanceof Error ? error.message : String(error)}`,
+					);
 				}
 			}
 		}
 
-		const fontPreloads = html.match(/<link\b[^>]*rel=["']preload["'][^>]*as=["']font["'][^>]*>/gi) ?? [];
-		if (fontPreloads.length > BUDGETS.maxFontPreloads) {
+		const fontPreloads =
+			html.match(/<link\b[^>]*rel=["']preload["'][^>]*as=["']font["'][^>]*>/gi) ?? [];
+		if (fontPreloads.length > BUILD_BUDGETS.maxFontPreloads) {
 			fail(
-				`${file} preloads ${fontPreloads.length} fonts (budget: <= ${BUDGETS.maxFontPreloads})`,
+				`${file} preloads ${fontPreloads.length} fonts (budget: <= ${BUILD_BUDGETS.maxFontPreloads})`,
 			);
 		}
 	}
@@ -263,7 +260,7 @@ function checkSeo() {
 function checkBudgets() {
 	const files = walkFiles('dist');
 	let cssTotal = 0;
-	let jsTotal = 0;
+	let externalJsTotal = 0;
 	// Count shared scripts once, just like shared external bundles.
 	/** @type {Set<string>} */
 	const inlineScripts = new Set();
@@ -283,46 +280,54 @@ function checkBudgets() {
 					inlineScripts.add(body);
 				}
 			}
-			if (size > BUDGETS.htmlMaxBytes) {
-				fail(`${file} is ${size} B (budget: <= ${BUDGETS.htmlMaxBytes} B)`);
+			if (size > BUILD_BUDGETS.htmlMaxBytes) {
+				fail(`${file} is ${size} B (budget: <= ${BUILD_BUDGETS.htmlMaxBytes} B)`);
 			}
 		} else if (file.startsWith('dist/_astro/') && file.endsWith('.css')) {
 			cssTotal += size;
 		} else if (file.startsWith('dist/_astro/') && file.endsWith('.js')) {
-			jsTotal += size;
+			externalJsTotal += size;
 		} else if (file.startsWith('dist/_astro/fonts/') && file.endsWith('.woff2')) {
 			fontsTotal += size;
-			if (size > BUDGETS.fontMaxBytes) {
-				fail(`${file} is ${size} B (budget: <= ${BUDGETS.fontMaxBytes} B)`);
+			if (size > BUILD_BUDGETS.fontMaxBytes) {
+				fail(`${file} is ${size} B (budget: <= ${BUILD_BUDGETS.fontMaxBytes} B)`);
 			}
 		} else if (file.startsWith('dist/_astro/') && file.endsWith('.webp')) {
 			maxWebp = Math.max(maxWebp, size);
-			if (size > BUDGETS.webpMaxBytes) {
-				fail(`${file} is ${size} B (budget: <= ${BUDGETS.webpMaxBytes} B)`);
+			if (size > BUILD_BUDGETS.webpMaxBytes) {
+				fail(`${file} is ${size} B (budget: <= ${BUILD_BUDGETS.webpMaxBytes} B)`);
 			}
 		}
 	}
 
-	if (cssTotal > BUDGETS.cssTotalMaxBytes) {
-		fail(`Total CSS is ${cssTotal} B (budget: <= ${BUDGETS.cssTotalMaxBytes} B)`);
+	if (cssTotal > BUILD_BUDGETS.cssTotalMaxBytes) {
+		fail(`Total CSS is ${cssTotal} B (budget: <= ${BUILD_BUDGETS.cssTotalMaxBytes} B)`);
 	}
-	for (const script of inlineScripts) jsTotal += Buffer.byteLength(script);
-	if (jsTotal > BUDGETS.jsTotalMaxBytes) {
-		fail(`Total JS is ${jsTotal} B (budget: <= ${BUDGETS.jsTotalMaxBytes} B)`);
+	let inlineJsTotal = 0;
+	for (const script of inlineScripts) inlineJsTotal += Buffer.byteLength(script);
+	const inlineJsKiB = inlineJsTotal / 1024;
+	if (inlineJsKiB > BUILD_BUDGETS.inlineJsMaxKiB) {
+		fail(
+			`Inline JS is ${inlineJsKiB.toFixed(1)} KiB (budget: <= ${BUILD_BUDGETS.inlineJsMaxKiB} KiB)`,
+		);
 	}
-	if (fontsTotal > BUDGETS.fontsTotalMaxBytes) {
-		fail(`Total fonts is ${fontsTotal} B (budget: <= ${BUDGETS.fontsTotalMaxBytes} B)`);
+	const jsTotal = externalJsTotal + inlineJsTotal;
+	if (jsTotal > BUILD_BUDGETS.jsTotalMaxBytes) {
+		fail(`Total JS is ${jsTotal} B (budget: <= ${BUILD_BUDGETS.jsTotalMaxBytes} B)`);
+	}
+	if (fontsTotal > BUILD_BUDGETS.fontsTotalMaxBytes) {
+		fail(`Total fonts is ${fontsTotal} B (budget: <= ${BUILD_BUDGETS.fontsTotalMaxBytes} B)`);
 	}
 
 	const ogSize = statSync('dist/og-image.png', { throwIfNoEntry: false })?.size ?? 0;
-	if (ogSize > BUDGETS.ogImageMaxBytes) {
-		fail(`dist/og-image.png is ${ogSize} B (budget: <= ${BUDGETS.ogImageMaxBytes} B)`);
+	if (ogSize > BUILD_BUDGETS.ogImageMaxBytes) {
+		fail(`dist/og-image.png is ${ogSize} B (budget: <= ${BUILD_BUDGETS.ogImageMaxBytes} B)`);
 	}
 
 	/** @param {number} bytes */
-	const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
+	const kib = (bytes) => `${(bytes / 1024).toFixed(1)} KiB`;
 	console.log(
-		`Build sizes — max HTML: ${kb(maxHtml)}, CSS: ${kb(cssTotal)}, JS: ${kb(jsTotal)}, fonts: ${kb(fontsTotal)}, max WebP: ${kb(maxWebp)}, OG: ${kb(ogSize)}`,
+		`Build sizes — max HTML: ${kib(maxHtml)}, CSS: ${kib(cssTotal)}, JS: ${kib(jsTotal)} (inline: ${kib(inlineJsTotal)}, external: ${kib(externalJsTotal)}), fonts: ${kib(fontsTotal)}, max WebP: ${kib(maxWebp)}, OG: ${kib(ogSize)}`,
 	);
 }
 

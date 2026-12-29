@@ -11,7 +11,9 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "lint": "html-validate dist",
+    "lint:code": "biome check",
+    "lint:html": "html-validate dist",
+    "lint": "pnpm lint:code && pnpm lint:html",
     "verify:dist": "node scripts/verify-dist.mjs",
     "test:e2e": "playwright test",
     "verify": "pnpm check && pnpm build && pnpm lint && pnpm verify:dist",
@@ -23,6 +25,7 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@axe-core/playwright": "^4.14.1",
+    "@biomejs/biome": "^2.6.12",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "html-validate": "^11.30.0",
