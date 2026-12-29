@@ -1,3 +1,4 @@
+// @ts-check
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 
@@ -14,12 +15,18 @@ const BUDGETS = {
 	maxFontPreloads: 2,
 };
 
+/** @param {string} message */
 function fail(message) {
 	console.error(`ERROR: ${message}`);
 	process.exitCode = 1;
 }
 
+/**
+ * @param {string} dir
+ * @returns {string[]}
+ */
 function walkFiles(dir) {
+	/** @type {string[]} */
 	const results = [];
 	for (const entry of readdirSync(dir, { withFileTypes: true })) {
 		const fullPath = path.join(dir, entry.name);
@@ -63,8 +70,11 @@ for (const file of [
 	if (file === '_headers') checkHeaders(readFileSync(filePath, 'utf8'));
 }
 
+/** @param {string} contents */
 function checkHeaders(contents) {
+	/** @type {Set<string>} */
 	const rules = new Set();
+	/** @type {string | undefined} */
 	let route;
 	for (const line of contents.split('\n')) {
 		const value = line.trim();
@@ -85,12 +95,65 @@ function checkHeaders(contents) {
 	}
 }
 
+/**
+ * @param {string} html
+ * @param {string} attr
+ * @param {string} name
+ * @returns {string | null}
+ */
 function extractMeta(html, attr, name) {
 	const pattern = new RegExp(
 		`<meta\\b(?=[^>]*\\b${attr}=["']${name}["'])(?=[^>]*\\bcontent=["']([^"']*)["'])[^>]*>`,
 		'i',
 	);
 	return html.match(pattern)?.[1] ?? null;
+}
+
+function checkDocumentSizeHints() {
+	const siteSource = readFileSync('src/data/site.ts', 'utf8');
+	const docsBlock = siteSource.match(/export\s+const\s+documents\s*=\s*\{([\s\S]*?)\}\s*as\s+const;/)?.[1];
+	if (!docsBlock) {
+		fail('Could not locate documents definition in src/data/site.ts');
+		return;
+	}
+
+	const entries = [
+		...docsBlock.matchAll(
+			/href:\s*['"]([^'"]+\.pdf)['"][\s\S]*?sizeHint:\s*['"]([^'"]+)['"]/g,
+		),
+	];
+	if (entries.length === 0) {
+		fail('No PDF sizeHint entries found in src/data/site.ts');
+		return;
+	}
+
+	for (const [, href, sizeHint] of entries) {
+		const filePath = path.join('dist', href.replace(/^\//, ''));
+		const stat = statSync(filePath, { throwIfNoEntry: false });
+		if (!stat?.isFile()) {
+			fail(`${filePath} referenced in src/data/site.ts is missing from dist/`);
+			continue;
+		}
+
+		const hintMatch = sizeHint.match(/^PDF,\s*(\d+(?:\.\d+)?)\s*(KB|MB)$/i);
+		if (!hintMatch) {
+			fail(`Unsupported sizeHint format "${sizeHint}" for ${href}`);
+			continue;
+		}
+
+		const [, valueStr, unitRaw] = hintMatch;
+		const unit = unitRaw.toUpperCase();
+		const divisor = unit === 'MB' ? 1024 * 1024 : 1024;
+		const decimals = valueStr.includes('.') ? valueStr.split('.')[1].length : 0;
+		const expected = Number((stat.size / divisor).toFixed(decimals));
+		const actualHint = Number(valueStr);
+
+		if (expected !== actualHint) {
+			fail(
+				`${href} sizeHint is "${sizeHint}", but ${filePath} is ${stat.size} B (expected "PDF, ${expected} ${unit}")`,
+			);
+		}
+	}
 }
 
 function checkSeo() {
@@ -202,6 +265,7 @@ function checkBudgets() {
 	let cssTotal = 0;
 	let jsTotal = 0;
 	// Count shared scripts once, just like shared external bundles.
+	/** @type {Set<string>} */
 	const inlineScripts = new Set();
 	let fontsTotal = 0;
 	let maxWebp = 0;
@@ -255,11 +319,13 @@ function checkBudgets() {
 		fail(`dist/og-image.png is ${ogSize} B (budget: <= ${BUDGETS.ogImageMaxBytes} B)`);
 	}
 
+	/** @param {number} bytes */
 	const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
 	console.log(
 		`Build sizes — max HTML: ${kb(maxHtml)}, CSS: ${kb(cssTotal)}, JS: ${kb(jsTotal)}, fonts: ${kb(fontsTotal)}, max WebP: ${kb(maxWebp)}, OG: ${kb(ogSize)}`,
 	);
 }
 
+checkDocumentSizeHints();
 checkSeo();
 checkBudgets();
