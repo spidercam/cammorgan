@@ -265,7 +265,6 @@ function checkBudgets() {
 	/** @type {Set<string>} */
 	const inlineScripts = new Set();
 	let fontsTotal = 0;
-	let maxWebp = 0;
 	let maxHtml = 0;
 
 	for (const file of files) {
@@ -291,11 +290,6 @@ function checkBudgets() {
 			fontsTotal += size;
 			if (size > BUILD_BUDGETS.fontMaxBytes) {
 				fail(`${file} is ${size} B (budget: <= ${BUILD_BUDGETS.fontMaxBytes} B)`);
-			}
-		} else if (file.startsWith('dist/_astro/') && file.endsWith('.webp')) {
-			maxWebp = Math.max(maxWebp, size);
-			if (size > BUILD_BUDGETS.webpMaxBytes) {
-				fail(`${file} is ${size} B (budget: <= ${BUILD_BUDGETS.webpMaxBytes} B)`);
 			}
 		}
 	}
@@ -327,7 +321,7 @@ function checkBudgets() {
 	/** @param {number} bytes */
 	const kib = (bytes) => `${(bytes / 1024).toFixed(1)} KiB`;
 	console.log(
-		`Build sizes — max HTML: ${kib(maxHtml)}, CSS: ${kib(cssTotal)}, JS: ${kib(jsTotal)} (inline: ${kib(inlineJsTotal)}, external: ${kib(externalJsTotal)}), fonts: ${kib(fontsTotal)}, max WebP: ${kib(maxWebp)}, OG: ${kib(ogSize)}`,
+		`Build sizes — max HTML: ${kib(maxHtml)}, CSS: ${kib(cssTotal)}, JS: ${kib(jsTotal)} (inline: ${kib(inlineJsTotal)}, external: ${kib(externalJsTotal)}), fonts: ${kib(fontsTotal)}, OG: ${kib(ogSize)}`,
 	);
 }
 

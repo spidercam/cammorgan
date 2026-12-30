@@ -16,7 +16,6 @@ export const BUILD_BUDGETS = {
 	jsTotalMaxBytes: 12 * 1024,
 	fontMaxBytes: 55 * 1024,
 	fontsTotalMaxBytes: 150 * 1024,
-	webpMaxBytes: 45 * 1024,
 	ogImageMaxBytes: 50 * 1024,
 	maxFontPreloads: 2,
 };

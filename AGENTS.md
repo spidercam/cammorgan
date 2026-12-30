@@ -55,13 +55,13 @@ When waiting for push CI, find the run for the pushed SHA with `gh run list --wo
 
 | Path | Role |
 |------|------|
-| `src/pages/index.astro` | Homepage markup, responsive theme-aware project previews, quotations, JSON-LD, and scoped page styles |
+| `src/pages/index.astro` | Homepage markup, featured web projects, quotations, JSON-LD, and scoped page styles |
 | `src/pages/about.astro` | About page (experience, selected work, education, skills, JSON-LD, and scoped styles) |
 | `src/pages/404.astro` | Not-found page (the Worker serves `dist/404.html` with status 404) |
 | `src/layouts/BaseLayout.astro` | Document shell, skip link, meta/Open Graph tags, font preloads, canonical URL, header/footer |
 | `src/data/site.ts` | Shared profile metadata, social links, PDF metadata, featured projects, and JSON-LD/CSP helpers |
 | `src/data/quotes.ts` | Rotating homepage quotations |
-| `src/scripts/theme.ts` | Theme toggle, `localStorage` persistence, and theme-aware `<picture>` syncing |
+| `src/scripts/theme.ts` | Theme toggle, `localStorage` persistence, and `theme-color` syncing |
 | `src/scripts/cursor-aura.ts` | Subtle desktop canvas cursor aura |
 | `src/styles/main.css` | Global styles (`@layer reset, tokens, base, utilities`) |
 | `tests/site.spec.ts` | Playwright browser regression and axe WCAG A/AA accessibility tests |
