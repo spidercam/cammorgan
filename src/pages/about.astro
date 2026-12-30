@@ -1,102 +1,8 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import {
-	createPersonJsonLd,
-	documents,
-	featuredProjects,
-	serializeJsonLd,
-	site,
-} from '../data/site';
+import { createPersonJsonLd, documents, serializeJsonLd, site } from '../data/site';
 
-const experience = [
-	{
-		organization: 'Blue Letter Bible',
-		role: 'Web Designer',
-		period: 'July 2017 – Present',
-		highlights: [
-			'Design new website and app features, print and web marketing materials, and social media graphics.',
-			'Created an inline interlinear Bible study tool in Figma and HTML/CSS for studying the Bible in the original languages, equipped with word parsing themes and custom colors — averaging 186,000 pageviews per month.',
-			'Led the redesign of BLB Institute’s educational website (study.bible), creating Figma wireframes and high-fidelity mockups that helped drive a 77% increase in unique users.',
-		],
-	},
-	{
-		organization: 'Spectrum Brands HHI',
-		role: 'Sr. Graphic Designer',
-		period: 'Nov 2007 – July 2017',
-		highlights: [
-			'Redesigned instruction sheets for Kwikset’s electronic locks and Pfister’s kitchen and bath faucets to improve installation clarity, helping reduce Kwikset product return rates from 35% to 22% and improving customer satisfaction.',
-			'Contributed to front-end development for HHI brand websites to improve user experience and support marketing initiatives, and designed app concepts and user workflows for Kwikset and Weiser electronic lock products.',
-			'Developed and defined brand guidelines for Kwikset, Pfister, Baldwin, Stanley National, and Weiser.',
-		],
-	},
-] as const;
-
-interface WorkItem {
-	title: string;
-	meta: string;
-	href?: string;
-	summary: string;
-}
-
-const selectedWork: readonly WorkItem[] = [
-	...featuredProjects.map((project) => ({
-		title: project.name,
-		meta: 'Personal Web Project',
-		href: project.href,
-		summary: project.aboutSummary,
-	})),
-	{
-		title: 'Blue Letter Bible — Inline Interlinear',
-		meta: 'UX/Web Designer · Jan 2025',
-		summary:
-			'Online inline interlinear displaying original Hebrew and Greek Bible text word-for-word alongside an English translation, with customizable views, word parsing themes, and custom colors. Designed in Figma and coded in HTML/CSS; averages 186,000 pageviews per month.',
-	},
-	{
-		title: 'Blue Letter Bible — BLB Institute',
-		meta: 'UX/Web Designer · Sep 2019',
-		summary:
-			'Complete visual and UX redesign modernizing study.bible from its original 1990s design. Built desktop and mobile wireframes and high-fidelity mockups (Sketch to Figma) and coded front-end HTML/CSS, contributing to a 77% increase in unique users.',
-	},
-	{
-		title: 'Blue Letter Bible — Annual Wall Calendars & 30th Anniversary Event',
-		meta: 'Art Director/Designer · 2024 – 2026',
-		summary:
-			'Art-directed and designed annual donor wall calendars (4,000+ mailed per year) and cohesive 30th anniversary event branding — invitations, retractable banners, programs, signage, and presentation decks for 300+ attendees in California and South Carolina.',
-	},
-	{
-		title: 'Kwikset — SmartCode Instruction Sheets',
-		meta: 'Graphic Designer · Aug 2010',
-		summary:
-			'Clarified electronic lock installation by adding per-step tools and parts callouts and a clear typographic and color hierarchy, helping reduce product return rates from 35% to 22%.',
-	},
-	{
-		title: 'M. S. Hatch Consulting — Branding & Website',
-		meta: 'Graphic/Web Designer · Nov 2022 – Dec 2025',
-		summary:
-			'Brand refresh, logo, business cards, and Astro-based website designed in Figma and hand-coded on the front end for an engineering consulting firm specializing in air quality and stormwater compliance.',
-	},
-	{
-		title: 'Selected Logos',
-		meta: 'Art Director/Designer · 2011 – Present',
-		summary:
-			'Logo marks and visual identities crafted across corporate clients, non-profits, and individuals.',
-	},
-];
-
-const skills = [
-	{
-		label: 'Web & Graphic Design',
-		items: 'Figma, Adobe Creative Suite (InDesign, Illustrator, Photoshop)',
-	},
-	{
-		label: 'Technical & Languages',
-		items: 'HTML/CSS, React, Astro, Visual Studio Code, Git, Linux CLI',
-	},
-	{
-		label: 'Design Practice',
-		items: 'Visual Design, Product Design, Design Systems, Brand Identity, UX/UI Design, Ideation',
-	},
-] as const;
+const description = `Background of ${site.name} (${site.alternateName}), ${site.jobTitle} at ${site.employer.name}, with links to his resume and portfolio.`;
 
 const structuredData = {
 	'@context': 'https://schema.org',
@@ -109,7 +15,7 @@ const structuredData = {
 			'@id': `${site.url}/about/#webpage`,
 			url: `${site.url}/about/`,
 			name: `About — ${site.name}`,
-			description: `Experience, selected design work, education, and skills of ${site.name} (${site.alternateName}), ${site.jobTitle}.`,
+			description,
 			isPartOf: { '@id': `${site.url}/#website` },
 			mainEntity: { '@id': `${site.url}/#person` },
 			breadcrumb: { '@id': `${site.url}/about/#breadcrumb` },
@@ -138,101 +44,46 @@ const structuredData = {
 const structuredDataJson = serializeJsonLd(structuredData);
 ---
 
-<BaseLayout
-	title={`About — ${site.name} | ${site.jobTitle}`}
-	description={`Experience, selected design work, education, and skills of ${site.name} (${site.alternateName}), ${site.jobTitle} at ${site.employer.name}.`}
->
+<BaseLayout title={`About — ${site.name} | ${site.jobTitle}`} description={description}>
 	<script slot="head" type="application/ld+json" is:inline set:html={structuredDataJson} />
-	<div class="intro">
+	<article class="about">
 		<h1>About</h1>
 		<p class="lead">
-			Web and graphic designer with 20+ years of experience crafting cross-platform cohesive brand
-			identities, UX systems, and web projects. Passionate about solving problems through thoughtful
-			design to create delightful customer experiences.
+			Web and graphic designer with 20+ years of experience crafting cohesive brand identities, UX
+			systems, and web projects. Passionate about solving problems through thoughtful design to
+			create clear, delightful experiences.
 		</p>
+		<div class="body">
+			<p>
+				I currently design digital tools, web and app features, and print campaigns at{' '}
+				<a class="inline-link" href={site.employer.url}>{site.employer.name}</a>. Previously, I
+				spent nearly a decade as a Senior Graphic Designer at Spectrum Brands HHI, developing brand
+				guidelines, product documentation, and web experiences for Kwikset, Pfister, Baldwin,
+				Stanley National, and Weiser.
+			</p>
+			<p>
+				I hold a B.S. in Computer Engineering with a minor in Digital Art from {site.alumniOf},
+				giving me a foundation that bridges visual design and front-end development. Outside of
+				work, I enjoy designing and coding independent reference and study projects for the web.
+			</p>
+		</div>
 		<p class="downloads">
+			For full work history and case studies, view my{' '}
 			<a href={documents.resume.href} type="application/pdf"
-				>Download {documents.resume.label} ({documents.resume.sizeHint})</a
+				>{documents.resume.label} ({documents.resume.sizeHint})</a
 			>
-			<span class="sep" aria-hidden="true">/</span>
+			{' '}or{' '}
 			<a href={documents.portfolio.href} type="application/pdf"
-				>Download {documents.portfolio.label} ({documents.portfolio.sizeHint})</a
-			>
+				>{documents.portfolio.label} ({documents.portfolio.sizeHint})</a
+			>.
 		</p>
-	</div>
-
-	<section class="content-section" aria-labelledby="experience-heading">
-		<h2 id="experience-heading" class="section-label">Experience</h2>
-		<div class="entries">
-			{
-				experience.map((item) => (
-					<article class="entry">
-						<div class="entry-header">
-							<h3>{item.organization}</h3>
-							<p class="entry-meta">
-								{item.role} · {item.period}
-							</p>
-						</div>
-						<ul class="highlights">
-							{item.highlights.map((highlight) => (
-								<li>{highlight}</li>
-							))}
-						</ul>
-					</article>
-				))
-			}
-		</div>
-	</section>
-
-	<section class="content-section" aria-labelledby="work-heading">
-		<h2 id="work-heading" class="section-label">Selected Work &amp; Projects</h2>
-		<div class="work-grid">
-			{
-				selectedWork.map((project) => (
-					<article class="work-item">
-						<h3>
-							{project.href ? (
-								<a class="work-link" href={project.href}>
-									{project.title}
-								</a>
-							) : (
-								project.title
-							)}
-						</h3>
-						<p class="work-meta">{project.meta}</p>
-						<p class="work-summary">{project.summary}</p>
-					</article>
-				))
-			}
-		</div>
-	</section>
-
-	<section class="content-section" aria-labelledby="education-heading">
-		<h2 id="education-heading" class="section-label">Education</h2>
-		<div class="entry">
-			<h3>{site.alumniOf}</h3>
-			<p class="entry-meta">B.S. Computer Engineering with a Minor in Digital Art</p>
-		</div>
-	</section>
-
-	<section class="content-section" aria-labelledby="skills-heading">
-		<h2 id="skills-heading" class="section-label">Skills &amp; Expertise</h2>
-		<dl class="skills-list">
-			{
-				skills.map((group) => (
-					<div class="skill-group">
-						<dt>{group.label}</dt>
-						<dd>{group.items}</dd>
-					</div>
-				))
-			}
-		</dl>
-	</section>
+	</article>
 </BaseLayout>
 
 <style>
-	.intro {
-		margin: 46px 0 42px;
+	.about {
+		margin: 46px 0 64px;
+		max-width: 64ch;
 	}
 
 	h1 {
@@ -247,171 +98,49 @@ const structuredDataJson = serializeJsonLd(structuredData);
 	}
 
 	.lead {
-		margin-top: 16px;
-		max-width: 64ch;
+		margin-top: 20px;
 		font-size: clamp(1.0625rem, 1.8vw, 1.25rem);
 		line-height: 1.55;
 		letter-spacing: -0.015em;
+		color: var(--color-ink);
+		text-wrap: pretty;
+	}
+
+	.body {
+		margin-top: 22px;
+		display: grid;
+		gap: 16px;
+		font-size: 16px;
+		line-height: 1.65;
+		letter-spacing: -0.008em;
 		color: var(--color-sub);
 		text-wrap: pretty;
 	}
 
-	.downloads {
-		margin-top: 18px;
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 8px 14px;
-		font-size: 15px;
-	}
-
+	.inline-link,
 	.downloads a {
 		color: var(--color-brand);
 	}
 
+	.inline-link:hover,
 	.downloads a:hover {
 		text-decoration: underline;
 		text-underline-offset: 4px;
 	}
 
-	.sep {
-		color: var(--color-line);
-	}
-
-	.content-section {
+	.downloads {
+		margin-top: 28px;
+		padding-top: 22px;
 		border-top: 1px solid var(--color-line);
-		padding: 32px 0 36px;
-	}
-
-	.entries {
-		margin-top: 20px;
-		display: grid;
-		gap: 32px;
-	}
-
-	.entry h3,
-	.work-item h3 {
-		font-family: var(--font-serif);
-		font-size: 24px;
-		font-weight: 500;
-		letter-spacing: -0.01em;
-		line-height: 1.22;
-		color: var(--color-ink);
-	}
-
-	.entry-meta,
-	.work-meta {
-		margin-top: 4px;
-		font-size: 14px;
-		color: var(--color-sub);
-		letter-spacing: -0.008em;
-	}
-
-	.highlights {
-		margin-top: 12px;
-		padding-left: 1.2em;
-		display: grid;
-		gap: 8px;
-		max-width: 68ch;
-		color: var(--color-ink);
-		line-height: 1.55;
-	}
-
-	.work-grid {
-		margin-top: 20px;
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: 28px 34px;
-	}
-
-	.work-link {
-		color: var(--color-brand);
-	}
-
-	.work-link:hover {
-		text-decoration: underline;
-		text-underline-offset: 4px;
-	}
-
-	.work-summary {
-		margin-top: 8px;
 		font-size: 15px;
-		line-height: 1.58;
+		line-height: 1.6;
 		color: var(--color-sub);
 		text-wrap: pretty;
 	}
 
-	.content-section > .entry {
-		margin-top: 18px;
-	}
-
-	.skills-list {
-		margin-top: 18px;
-		display: grid;
-		gap: 14px;
-		max-width: 68ch;
-	}
-
-	.skill-group {
-		display: grid;
-		grid-template-columns: 180px 1fr;
-		gap: 6px 20px;
-		align-items: baseline;
-	}
-
-	.skill-group dt {
-		font-weight: 500;
-		font-size: 15px;
-		color: var(--color-ink);
-	}
-
-	.skill-group dd {
-		font-size: 15px;
-		line-height: 1.55;
-		color: var(--color-sub);
-	}
-
-	@media (max-width: 720px) {
-		.work-grid {
-			grid-template-columns: 1fr;
-			gap: 24px;
-		}
-
-		.skill-group {
-			grid-template-columns: 1fr;
-		}
-	}
-
 	@media (max-width: 660px) {
-		.intro {
-			margin: 36px 0 34px;
-		}
-
-		.content-section {
-			padding: 26px 0 30px;
-		}
-
-		.entry h3,
-		.work-item h3 {
-			font-size: 22px;
-		}
-	}
-
-	@media (max-width: 600px) {
-		.downloads {
-			flex-direction: column;
-			align-items: flex-start;
-			gap: 0;
-		}
-
-		.downloads a {
-			display: flex;
-			align-items: center;
-			min-height: 44px;
-		}
-
-		.sep {
-			display: none;
+		.about {
+			margin: 36px 0 48px;
 		}
 	}
 </style>

@@ -37,7 +37,7 @@
 		--color-sub: light-dark(#5e6464, #afb4b4);
 		--color-line: light-dark(rgb(30 39 44 / 0.14), rgb(218 224 230 / 0.17));
 
-		--page-width: min(90%, 980px);
+		--page-width: min(89%, 810px);
 	}
 
 	:root[data-theme="light"] {
@@ -50,6 +50,10 @@
 }
 
 @layer base {
+	html {
+		scrollbar-gutter: stable;
+	}
+
 	body {
 		min-height: 100dvh;
 		font-family: var(--font-sans);

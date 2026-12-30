@@ -54,7 +54,6 @@ export interface FeaturedProject {
 	name: string;
 	href: string;
 	shortDescription: string;
-	aboutSummary: string;
 }
 
 export const featuredProjects: readonly FeaturedProject[] = [
@@ -62,36 +61,26 @@ export const featuredProjects: readonly FeaturedProject[] = [
 		name: 'Seisho Study',
 		href: 'https://www.seishostudy.org/',
 		shortDescription: 'The Bible in classical Japanese and English',
-		aboutSummary:
-			'Web application for reading and studying the Bible in classical Japanese alongside English.',
 	},
 	{
 		name: 'Philosoflow',
 		href: 'https://www.philosoflow.org/',
 		shortDescription: 'Maps and timelines of philosophy',
-		aboutSummary:
-			'Interactive atlas of philosophical traditions from antiquity to modern thought with maps and illustrated timelines.',
 	},
 	{
 		name: 'Bible Marrow',
 		href: 'https://www.biblemarrow.org/',
 		shortDescription: 'Verse-by-verse study in the original languages',
-		aboutSummary:
-			'Verse-by-verse Bible study web app pairing Reformed commentaries with original-language Greek, Hebrew, and Aramaic tools.',
 	},
 	{
 		name: 'Theochron',
 		href: 'https://www.theochron.com/',
 		shortDescription: 'Christian doctrine across traditions',
-		aboutSummary:
-			'Interactive web resource for exploring Christian doctrine across historical traditions.',
 	},
 	{
 		name: 'Comic Stories',
 		href: 'https://www.comicstories.org/',
 		shortDescription: 'American comics from the Golden Age to the Modern Age',
-		aboutSummary:
-			'Interactive atlas of American comics, featuring creators, landmark issues, and stories.',
 	},
 ];
 
