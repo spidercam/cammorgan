@@ -1,6 +1,8 @@
 import type { ImageMetadata } from 'astro';
 import bibleMarrowDark from '../assets/projects/bible-marrow-dark.png';
 import bibleMarrowLight from '../assets/projects/bible-marrow-light.png';
+import comicStoriesDark from '../assets/projects/comic-stories-dark.png';
+import comicStoriesLight from '../assets/projects/comic-stories-light.png';
 import philosoflowDark from '../assets/projects/philosoflow-dark.png';
 import philosoflowLight from '../assets/projects/philosoflow-light.png';
 import seishoDark from '../assets/projects/seisho-study-dark.png';
@@ -71,6 +73,16 @@ export interface FeaturedProject {
 }
 
 export const featuredProjects: readonly FeaturedProject[] = [
+	{
+		name: 'Comic Stories',
+		href: 'https://www.comicstories.org/',
+		tone: 'warm',
+		shortDescription: 'Explore the Golden and Silver Ages of American comics.',
+		aboutSummary:
+			'Interactive atlas of comic book creators, landmark issues, and stories from 1938 to 1970.',
+		lightImage: comicStoriesLight,
+		darkImage: comicStoriesDark,
+	},
 	{
 		name: 'Seisho Study',
 		href: 'https://www.seishostudy.org/',

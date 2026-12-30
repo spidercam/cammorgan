@@ -15,7 +15,7 @@ const projects = await Promise.all(
 				width: 880,
 				widths: previewWidths,
 				format: 'webp',
-				quality: 74,
+				quality: 70,
 			}),
 			project.darkImage
 				? getImage({
@@ -23,7 +23,7 @@ const projects = await Promise.all(
 						width: 880,
 						widths: previewWidths,
 						format: 'webp',
-						quality: 74,
+						quality: 70,
 					})
 				: Promise.resolve(null),
 		]);

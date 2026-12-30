@@ -59,8 +59,8 @@ for (const device of [
 
 					await checkPageBudget(page, '/');
 					const previews = page.locator('.preview-img');
-					await expect(previews).toHaveCount(4);
-					expect(webpRequests).toHaveLength(5);
+					await expect(previews).toHaveCount(5);
+					expect(webpRequests).toHaveLength(6);
 					expect(webpRequests).toContain(new URL('/assets/images/sheen.webp', page.url()).href);
 					for (const url of webpRequests) {
 						if (!url.endsWith('/assets/images/sheen.webp'))
@@ -251,7 +251,7 @@ test.describe('keyboard, motion, quotations, and no-JS fallback', () => {
 		await page.goto('/');
 
 		await expect(page.locator('html')).toHaveClass(/no-js/);
-		await expect(page.locator('.preview-img')).toHaveCount(4);
+		await expect(page.locator('.preview-img')).toHaveCount(5);
 		await expect(page.locator('[data-theme-toggle]')).toBeHidden();
 		await expect(page.locator('[data-quote-prev]')).toBeHidden();
 		await expect(page.locator('[data-quote-next]')).toBeHidden();
