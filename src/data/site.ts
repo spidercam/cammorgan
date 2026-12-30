@@ -59,13 +59,6 @@ export interface FeaturedProject {
 
 export const featuredProjects: readonly FeaturedProject[] = [
 	{
-		name: 'Comic Stories',
-		href: 'https://www.comicstories.org/',
-		shortDescription: 'American comics from 1938 to 1970',
-		aboutSummary:
-			'Interactive atlas of comic book creators, landmark issues, and stories from 1938 to 1970.',
-	},
-	{
 		name: 'Seisho Study',
 		href: 'https://www.seishostudy.org/',
 		shortDescription: 'The Bible in classical Japanese and English',
@@ -73,11 +66,11 @@ export const featuredProjects: readonly FeaturedProject[] = [
 			'Web application for reading and studying the Bible in classical Japanese alongside English.',
 	},
 	{
-		name: 'Theochron',
-		href: 'https://www.theochron.com/',
-		shortDescription: 'Christian doctrine across traditions',
+		name: 'Philosoflow',
+		href: 'https://www.philosoflow.org/',
+		shortDescription: 'Maps and timelines of philosophy',
 		aboutSummary:
-			'Interactive web resource for exploring Christian doctrine across historical traditions.',
+			'Interactive atlas of philosophical traditions from antiquity to modern thought with maps and illustrated timelines.',
 	},
 	{
 		name: 'Bible Marrow',
@@ -87,11 +80,18 @@ export const featuredProjects: readonly FeaturedProject[] = [
 			'Verse-by-verse Bible study web app pairing Reformed commentaries with original-language Greek, Hebrew, and Aramaic tools.',
 	},
 	{
-		name: 'Philosoflow',
-		href: 'https://www.philosoflow.org/',
-		shortDescription: 'Maps and timelines of philosophy',
+		name: 'Theochron',
+		href: 'https://www.theochron.com/',
+		shortDescription: 'Christian doctrine across traditions',
 		aboutSummary:
-			'Interactive atlas of philosophical traditions from antiquity to modern thought with maps and illustrated timelines.',
+			'Interactive web resource for exploring Christian doctrine across historical traditions.',
+	},
+	{
+		name: 'Comic Stories',
+		href: 'https://www.comicstories.org/',
+		shortDescription: 'American comics from the Golden Age to the Modern Age',
+		aboutSummary:
+			'Interactive atlas of American comics, featuring creators, landmark issues, and stories.',
 	},
 ];
 

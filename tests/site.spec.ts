@@ -215,7 +215,17 @@ test.describe('keyboard, motion, quotations, and no-JS fallback', () => {
 		await page.emulateMedia({ reducedMotion: 'no-preference' });
 		await page.goto('/');
 		const first = page.locator('.project').first();
-		await expect(first).toHaveAttribute('href', 'https://www.comicstories.org/');
+		await expect(page.locator('.project-title')).toHaveText([
+			'Seisho Study',
+			'Philosoflow',
+			'Bible Marrow',
+			'Theochron',
+			'Comic Stories',
+		]);
+		await expect(page.locator('.project').last()).toHaveAttribute(
+			'href',
+			'https://www.comicstories.org/',
+		);
 		await page.locator('.bio-link').focus();
 		await page.keyboard.press('Tab');
 		await expect(first).toBeFocused();
