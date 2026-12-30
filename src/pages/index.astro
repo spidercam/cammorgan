@@ -1,35 +1,7 @@
 ---
-import { getImage } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { quotes } from '../data/quotes';
 import { createPersonJsonLd, featuredProjects, serializeJsonLd, site } from '../data/site';
-
-const previewWidths = [480, 720, 880];
-const previewSizes = '(max-width: 660px) 76vw, (max-width: 980px) 38vw, 410px';
-
-const projects = await Promise.all(
-	featuredProjects.map(async (project) => {
-		const [light, dark] = await Promise.all([
-			getImage({
-				src: project.lightImage,
-				width: 880,
-				widths: previewWidths,
-				format: 'webp',
-				quality: 70,
-			}),
-			project.darkImage
-				? getImage({
-						src: project.darkImage,
-						width: 880,
-						widths: previewWidths,
-						format: 'webp',
-						quality: 70,
-					})
-				: Promise.resolve(null),
-		]);
-		return { ...project, light, dark };
-	}),
-);
 
 const structuredData = {
 	'@context': 'https://schema.org',
@@ -56,8 +28,8 @@ const structuredData = {
 		{
 			'@type': 'ItemList',
 			name: `Latest web projects by ${site.name}`,
-			numberOfItems: projects.length,
-			itemListElement: projects.map((project, index) => ({
+			numberOfItems: featuredProjects.length,
+			itemListElement: featuredProjects.map((project, index) => ({
 				'@type': 'ListItem',
 				position: index + 1,
 				item: {
@@ -91,39 +63,11 @@ const structuredDataJson = serializeJsonLd(structuredData);
 		<h2 id="projects-heading" class="section-label">Latest web projects</h2>
 		<div class="projects">
 			{
-				projects.map((project) => (
-					<a class={`project-card project-card--${project.tone}`} href={project.href}>
-						<div class="preview">
-							<div class="window">
-								<noscript data-preview>
-									<picture>
-										{
-											project.dark && (
-												<source
-													data-theme-source="dark"
-													media="(prefers-color-scheme: dark)"
-													srcset={project.dark.srcSet.attribute}
-													sizes={previewSizes}
-													type="image/webp"
-												/>
-											)
-										}
-										<img
-											src={project.light.src}
-											srcset={project.light.srcSet.attribute}
-											sizes={previewSizes}
-											width={project.light.attributes.width}
-											height={project.light.attributes.height}
-											alt=""
-											class="preview-img"
-											loading="eager"
-											decoding="async"
-										/>
-									</picture>
-								</noscript>
-							</div>
-						</div>
+				featuredProjects.map((project, index) => (
+					<a class="project" href={project.href}>
+						<span class="number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
 						<span class="project-title">{project.name}</span>
+						<span class="project-description">{project.shortDescription}</span>
 						<svg
 							class="arrow"
 							viewBox="0 0 16 16"
@@ -135,7 +79,6 @@ const structuredDataJson = serializeJsonLd(structuredData);
 						>
 							<path d="M3 13 13 3M3 3h10v10" />
 						</svg>
-						<span class="project-description">{project.shortDescription}</span>
 					</a>
 				))
 			}
@@ -233,25 +176,24 @@ const structuredDataJson = serializeJsonLd(structuredData);
 </script>
 
 <style>
+	:global(body:has(.projects-section)) {
+		--page-width: min(89%, 810px);
+	}
+
 	.intro {
-		margin: 46px 0 50px;
+		margin: 54px 0;
 	}
 
 	h1 {
-		font-family: var(--font-serif);
-		font-size: clamp(3.125rem, 6.4vw, 5.125rem);
-		letter-spacing: -0.02em;
-		line-height: 1.04;
-		font-weight: 700;
-		font-style: italic;
-		color: var(--color-brand);
-		text-wrap: balance;
+		font-size: clamp(1.95rem, 7vw, 3.25rem);
+		letter-spacing: -0.055em;
+		line-height: 1.12;
+		font-weight: 500;
 	}
 
 	.role {
-		font-size: clamp(1.1875rem, 2vw, 1.5rem);
-		letter-spacing: -0.035em;
-		margin-top: 12px;
+		font: italic 500 clamp(1.25rem, 3vw, 1.55rem) / 1.35 var(--font-serif);
+		margin-top: 6px;
 		color: var(--color-sub);
 	}
 
@@ -276,79 +218,42 @@ const structuredDataJson = serializeJsonLd(structuredData);
 	}
 
 	.projects {
-		display: grid;
-		gap: 30px;
-		grid-template-columns: 1fr 1fr;
-		margin: 19px 0 42px;
+		margin: 16px 0 48px;
 	}
 
-	.project-card {
+	.project {
 		display: grid;
-		grid-template-columns: 1fr auto;
+		grid-template-columns: 2rem 10rem 1fr auto;
 		align-items: center;
-		align-content: start;
+		gap: 16px;
+		padding: 19px 0;
+		border-top: 1px solid var(--color-line);
 	}
 
-	.preview {
-		grid-column: 1 / -1;
-		aspect-ratio: 2.06;
-		overflow: hidden;
-		border-radius: 15px;
-		padding: 7% 7% 0;
-		margin-bottom: 16px;
-		box-shadow: inset 0 0 0 1px var(--color-card-ring);
-	}
-
-	.project-card--blue .preview {
-		background: url("/assets/images/sheen.webp") center / 100% 100% no-repeat, linear-gradient(135deg, var(--color-card-blue-start), var(--color-card-blue-end));
-	}
-
-	.project-card--warm .preview {
-		background: url("/assets/images/sheen.webp") center / 100% 100% no-repeat, linear-gradient(135deg, var(--color-card-warm-start), var(--color-card-warm-end));
-	}
-
-	.window {
-		overflow: hidden;
-		border-radius: 7px;
-		box-shadow: var(--color-window-shadow);
-	}
-
-	.preview-img {
-		display: block;
-		width: 100%;
-		height: auto;
-		object-fit: cover;
-		vertical-align: top;
+	.number {
+		font: 12px var(--font-mono);
+		color: var(--color-brand);
 	}
 
 	.project-title {
-		font-family: var(--font-serif);
-		font-size: 24px;
-		letter-spacing: -0.01em;
-		line-height: 1.2;
-		font-weight: 500;
-		color: var(--color-ink);
-	}
-
-	.project-card:hover .project-title,
-	.project-card:focus-visible .project-title {
-		color: var(--color-brand);
-	}
-
-	.arrow {
-		width: 17px;
-		height: 17px;
-		color: var(--color-brand);
-		justify-self: end;
+		font: 500 1.45rem / 1.25 var(--font-serif);
 	}
 
 	.project-description {
-		grid-column: 1 / -1;
-		margin-top: 3px;
 		color: var(--color-sub);
-		font-size: 16px;
-		letter-spacing: -0.009em;
+		font-size: 0.9375rem;
 		font-weight: 400;
+		letter-spacing: -0.01em;
+	}
+
+	.arrow {
+		width: 16px;
+		height: 16px;
+		color: var(--color-sub);
+	}
+
+	.project:is(:hover, :focus-visible) :is(.project-title, .arrow) {
+		color: var(--color-brand);
 	}
 
 	.quote-section {
@@ -443,9 +348,59 @@ const structuredDataJson = serializeJsonLd(structuredData);
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
-		.window,
-		.arrow {
-			transition: transform 0.24s ease;
+		@keyframes arrive {
+			from {
+				transform: translateY(9px);
+			}
+		}
+
+		.project {
+			animation: arrive 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+		}
+
+		@supports (animation-delay: calc(sibling-index() * 40ms)) {
+			.project {
+				animation-delay: calc((sibling-index() - 1) * 40ms);
+			}
+		}
+
+		.project-title,
+		.arrow,
+		.number {
+			transition: transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1), color 180ms ease;
+		}
+
+		.project:is(:hover, :focus-visible) .project-title {
+			transform: translateX(5px);
+		}
+
+		.project:is(:hover, :focus-visible) .arrow {
+			transform: translate(2px, -2px);
+		}
+
+		.number {
+			position: relative;
+		}
+
+		.number::after {
+			content: '';
+			position: absolute;
+			left: 0;
+			top: 50%;
+			width: 1.2rem;
+			height: 1px;
+			background: var(--color-brand);
+			transform: scaleX(0);
+			transform-origin: left;
+			transition: transform 230ms ease;
+		}
+
+		.project:is(:hover, :focus-visible) .number {
+			color: transparent;
+		}
+
+		.project:is(:hover, :focus-visible) .number::after {
+			transform: scaleX(1);
 		}
 
 		.quote-nav {
@@ -468,49 +423,27 @@ const structuredDataJson = serializeJsonLd(structuredData);
 		.quote-slides figure[aria-hidden='true'] {
 			transition: opacity 160ms ease, visibility 0s 160ms;
 		}
-
-		.project-card:hover .window,
-		.project-card:focus-visible .window {
-			transform: translateY(-5px);
-		}
-
-		.project-card:hover .arrow,
-		.project-card:focus-visible .arrow {
-			transform: translate(2px, -2px);
-		}
 	}
 
-	@media (max-width: 820px) {
-		.projects {
-			gap: 22px;
+	@media (max-width: 780px) {
+		.project {
+			grid-template-columns: 1.25rem 1fr auto;
+			gap: 4px 12px;
+			padding: 16px 0;
 		}
 
 		.project-description {
-			font-size: 15px;
+			grid-area: 2 / 2;
+		}
+
+		.project-title {
+			font-size: 1.35rem;
 		}
 	}
 
 	@media (max-width: 660px) {
 		.intro {
-			margin: 40px 0 42px;
-		}
-
-		h1 {
-			font-size: clamp(2.375rem, 11vw, 4.25rem);
-		}
-
-		.projects {
-			grid-template-columns: 1fr;
-			gap: 32px;
-			margin: 16px 0 30px;
-		}
-
-		.preview {
-			margin-bottom: 12px;
-		}
-
-		.project-title {
-			font-size: 22px;
+			margin: 40px 0;
 		}
 
 		.quote-body {

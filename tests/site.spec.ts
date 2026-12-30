@@ -42,7 +42,7 @@ for (const device of [
 		for (const scheme of ['light', 'dark'] as const) {
 			const opposite = scheme === 'light' ? 'dark' : 'light';
 			for (const saved of [undefined, opposite]) {
-				test(`stays within budget and loads only active previews (system ${scheme}, saved ${saved ?? 'none'})`, async ({
+				test(`stays within budget and applies the selected theme (system ${scheme}, saved ${saved ?? 'none'})`, async ({
 					page,
 				}) => {
 					await page.emulateMedia({ colorScheme: scheme });
@@ -52,20 +52,11 @@ for (const device of [
 						for (const path of ['/about/', '/404.html']) await checkPageBudget(page, path);
 					}
 
-					const webpRequests: string[] = [];
-					page.on('request', (req) => {
-						if (req.url().endsWith('.webp')) webpRequests.push(req.url());
-					});
-
 					await checkPageBudget(page, '/');
-					const previews = page.locator('.preview-img');
-					await expect(previews).toHaveCount(5);
-					expect(webpRequests).toHaveLength(6);
-					expect(webpRequests).toContain(new URL('/assets/images/sheen.webp', page.url()).href);
-					for (const url of webpRequests) {
-						if (!url.endsWith('/assets/images/sheen.webp'))
-							expect(url).toContain(`-${saved ?? scheme}.`);
-					}
+					await expect(page.locator('.project')).toHaveCount(5);
+					await expect(page.locator('[data-theme-toggle]')).toHaveAccessibleName(
+						`Switch to ${saved ? scheme : opposite} mode`,
+					);
 
 					await page.click('[data-theme-toggle]');
 					const next = saved ? scheme : opposite;
@@ -77,17 +68,6 @@ for (const device of [
 					await expect(
 						page.locator(`meta[data-theme-color="${next === 'dark' ? 'light' : 'dark'}"]`),
 					).toHaveAttribute('media', 'not all');
-					await expect
-						.poll(() =>
-							previews.evaluateAll(
-								(images, theme) =>
-									images.every((img) =>
-										(img as HTMLImageElement).currentSrc.includes(`-${theme}.`),
-									),
-								next,
-							),
-						)
-						.toBe(true);
 				});
 			}
 		}
@@ -231,10 +211,29 @@ test.describe('keyboard, motion, quotations, and no-JS fallback', () => {
 		await expect(firstQuote).toHaveAttribute('aria-hidden', 'false');
 	});
 
-	test('keeps quotation arrows usable under prefers-reduced-motion', async ({ page }) => {
+	test('project rows respond to keyboard focus and hover', async ({ page }) => {
+		await page.emulateMedia({ reducedMotion: 'no-preference' });
+		await page.goto('/');
+		const first = page.locator('.project').first();
+		await expect(first).toHaveAttribute('href', 'https://www.comicstories.org/');
+		await page.locator('.bio-link').focus();
+		await page.keyboard.press('Tab');
+		await expect(first).toBeFocused();
+		await expect(first.locator('.project-title')).not.toHaveCSS('transform', 'none');
+		await page.keyboard.press('Tab');
+		await expect(first.locator('.project-title')).toHaveCSS('transform', 'none');
+		await first.hover();
+		await expect(first.locator('.arrow')).not.toHaveCSS('transform', 'none');
+	});
+
+	test('respects reduced motion and keeps quotation arrows usable', async ({ page }) => {
 		await page.emulateMedia({ reducedMotion: 'reduce' });
 		await page.goto('/');
 
+		const first = page.locator('.project').first();
+		await expect(first).toHaveCSS('animation-name', 'none');
+		await first.hover();
+		await expect(first.locator('.project-title')).toHaveCSS('transform', 'none');
 		await expect(page.locator('[data-quote-prev]')).toBeVisible();
 		await expect(page.locator('[data-quote-next]')).toBeVisible();
 
@@ -251,7 +250,7 @@ test.describe('keyboard, motion, quotations, and no-JS fallback', () => {
 		await page.goto('/');
 
 		await expect(page.locator('html')).toHaveClass(/no-js/);
-		await expect(page.locator('.preview-img')).toHaveCount(5);
+		await expect(page.locator('.project[href]')).toHaveCount(5);
 		await expect(page.locator('[data-theme-toggle]')).toBeHidden();
 		await expect(page.locator('[data-quote-prev]')).toBeHidden();
 		await expect(page.locator('[data-quote-next]')).toBeHidden();

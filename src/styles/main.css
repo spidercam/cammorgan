@@ -31,18 +31,11 @@
 		--font-serif: var(--font-alegreya);
 		--font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-		--color-paper: light-dark(#fbfcff, #0a101c);
-		--color-brand: light-dark(#0f5eb0, #88bfff);
-		--color-ink: light-dark(#0f1e32, #f2f6ff);
-		--color-sub: light-dark(#4b5f76, #b4c3da);
-		--color-line: light-dark(rgb(21 61 100 / 0.18), rgb(198 226 255 / 0.21));
-
-		--color-card-blue-start: light-dark(#cbdfff, #38558a);
-		--color-card-blue-end: light-dark(#96baf2, #233358);
-		--color-card-warm-start: light-dark(#f3e7d5, #805a47);
-		--color-card-warm-end: light-dark(#dec1a2, #473629);
-		--color-card-ring: light-dark(rgb(54 90 138 / 0.08), rgb(198 226 255 / 0.1));
-		--color-window-shadow: 0 10px 32px rgb(13 40 73 / 0.22), 0 2px 5px rgb(16 36 56 / 0.08);
+		--color-paper: light-dark(#fafaf8, #171819);
+		--color-brand: light-dark(#285ca5, #94bbef);
+		--color-ink: light-dark(#232523, #f3f3ef);
+		--color-sub: light-dark(#5e6464, #afb4b4);
+		--color-line: light-dark(rgb(30 39 44 / 0.14), rgb(218 224 230 / 0.17));
 
 		--page-width: min(90%, 980px);
 	}
@@ -65,28 +58,6 @@
 		background-color: var(--color-paper);
 		color: var(--color-ink);
 		-webkit-font-smoothing: antialiased;
-	}
-
-	body::before {
-		content: "";
-		position: fixed;
-		inset: 0;
-		z-index: -2;
-		pointer-events: none;
-		background:
-			radial-gradient(ellipse 55% 65% at 15% 12%, rgb(87 155 255 / 0.33), transparent),
-			radial-gradient(ellipse 47% 52% at 65% 0%, rgb(146 236 233 / 0.28), transparent),
-			radial-gradient(ellipse 44% 44% at 98% 86%, rgb(144 130 255 / 0.15), transparent);
-	}
-
-	body::after {
-		content: "";
-		position: fixed;
-		inset: 0;
-		z-index: 3;
-		pointer-events: none;
-		opacity: 0.066;
-		background-image: url("/assets/images/noise.svg");
 	}
 
 	a {
