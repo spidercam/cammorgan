@@ -1,0 +1,5 @@
+Package {
+    name: "verify_dist"
+    entry: "verify_dist.main"
+    caps: [.Fs, .Stdio, .Env]
+}

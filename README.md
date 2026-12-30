@@ -2,7 +2,7 @@
 
 ## Overview
 
-Personal portfolio website of [Cameron Morgan](https://www.cammorgan.com/), built with [Astro](https://astro.build/) and featuring web projects including [Seisho Study](https://www.seishostudy.org/) and [Theochron](https://www.theochron.com/).
+Personal portfolio website of [Cameron Morgan](https://www.cammorgan.com/), built with [Astro](https://astro.build/) and featuring web projects including [Seisho Study](https://www.seishostudy.org/), [Philosoflow](https://www.philosoflow.org/), [Bible Marrow](https://www.biblemarrow.org/), [Theochron](https://www.theochron.com/), and [Comic Stories](https://www.comicstories.org/).
 
 ## Toolchain
 
@@ -69,3 +69,18 @@ Verify the production build and run browser and accessibility tests with `mise r
 Run `mise run test:site` after building to check the current export at 390 and 1440 pixels. Playwright checks rendering, keyboard focus on interactive pages, horizontal overflow, images and axe WCAG A/AA rules. Automated checks cover the configured routes only.
 
 [Site budgets](.github/site-budget.json) limit the export size and each route's initial local assets. Sizes use KiB, with gzip estimates for text, combined JavaScript and CSS totals, and the largest individual image and font. The load timer measures local navigation through font and content readiness. CI also times the production build and saves measurements in the run summary. Review the failing route and asset changes before adjusting a limit.
+
+## Experimental Blood tooling (`blood/`)
+
+The production site stays Astro-only (HTML, CSS, and minimal JS) so Cloudflare Workers Builds, strict CSP, and CI remain unchanged. An optional [Blood](https://github.com/anomalyco/blood) workspace in `blood/` provides two local experiments:
+
+* `blood/verify-dist/` — Blood port of `scripts/verify-dist.mjs` (required files, PDF/ICO signatures, `_headers`, PDF `sizeHint` checks, SEO/JSON-LD validation, and build budgets) with `MemFs`-backed tests.
+* `blood/aura-wasm/` — Blood → WebAssembly (`wasm32-unknown-unknown --emit cdylib`) demo implementing the dual-layer spring physics from `src/scripts/cursor-aura.ts`, verified from Node via `blood/aura-wasm/demo.mjs`.
+
+```bash
+cd blood
+blood check && blood test && blood lint
+blood run verify_dist.main -- ..
+blood build aura_wasm --target wasm32-unknown-unknown --emit cdylib -o aura-wasm/aura_wasm.wasm
+node aura-wasm/demo.mjs
+```

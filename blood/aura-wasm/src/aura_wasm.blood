@@ -1,0 +1,77 @@
+namespace aura_wasm
+
+// Matches src/scripts/cursor-aura.ts constants.
+priv fn lead_rate() -> f64 { 6.32 }
+priv fn trail_rate() -> f64 { 2.76 }
+priv fn alpha_rate() -> f64 { 5.0 }
+priv fn max_dt() -> f64 { 0.05 }
+priv fn epsilon_pos() -> f64 { 0.3 }
+priv fn epsilon_alpha() -> f64 { 0.003 }
+
+/// Compute glow radius for layer 0 (secondary halo) or layer 1 (primary blue glow).
+pub fn layer_radius(width: f64, layer: i32) -> f64 {
+    let min_r: f64 = if layer == 0 { 300.0 } else { 220.0 }
+    let max_r: f64 = if layer == 0 { 460.0 } else { 340.0 }
+    let factor: f64 = if layer == 0 { 0.34 } else { 0.24 }
+    let scaled = width * factor
+    let clamped_lo = if scaled < min_r { min_r } else { scaled }
+    if clamped_lo > max_r { max_r } else { clamped_lo }
+}
+
+/// Step the cursor aura state in place.
+/// Layout of `state` (9 f64s):
+///   0: target_x, 1: target_y
+///   2: lead_x,   3: lead_y
+///   4: trail_x,  5: trail_y
+///   6: alpha,    7: target_alpha
+///   8: dt (seconds)
+/// Returns 1 if another animation frame is needed, 0 if settled.
+pub fn step_state(mut state: [f64]) -> i32 {
+    if state.len() < 9 {
+        return 0i32
+    }
+    let raw_dt = state[8]
+    let dt = if raw_dt <= 0.0 {
+        1.0 / 60.0
+    } else if raw_dt > max_dt() {
+        max_dt()
+    } else {
+        raw_dt
+    }
+
+    let lead_step = 1.0 - std.f64.exp(0.0 - lead_rate() * dt)
+    let trail_step = 1.0 - std.f64.exp(0.0 - trail_rate() * dt)
+    let alpha_step = 1.0 - std.f64.exp(0.0 - alpha_rate() * dt)
+
+    let target_x = state[0]
+    let target_y = state[1]
+    let lead_x = state[2] + (target_x - state[2]) * lead_step
+    let lead_y = state[3] + (target_y - state[3]) * lead_step
+    let trail_x = state[4] + (target_x - state[4]) * trail_step
+    let trail_y = state[5] + (target_y - state[5]) * trail_step
+    let alpha = state[6] + (state[7] - state[6]) * alpha_step
+
+    state[2] = lead_x
+    state[3] = lead_y
+    state[4] = trail_x
+    state[5] = trail_y
+    state[6] = alpha
+
+    let moving = std.f64.abs(target_x - lead_x) > epsilon_pos()
+        || std.f64.abs(target_y - lead_y) > epsilon_pos()
+        || std.f64.abs(target_x - trail_x) > epsilon_pos()
+        || std.f64.abs(target_y - trail_y) > epsilon_pos()
+        || std.f64.abs(state[7] - alpha) > epsilon_alpha()
+
+    if moving { 1i32 } else { 0i32 }
+}
+
+@export("aura_radius")
+pub fn aura_radius(width: f64, layer: i32) -> f64 {
+    layer_radius(width, layer)
+}
+
+@export("aura_step")
+pub fn aura_step(mut state: [f64]) -> i32 {
+    step_state(mut state)
+}

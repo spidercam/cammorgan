@@ -1,0 +1,32 @@
+namespace verify_dist
+
+test "extract_attr and extract_meta handle quotes and case" {
+    let html = "<meta NAME=\"description\" content=\"Cameron Morgan web and graphic designer portfolio site.\" /><meta property='og:title' content='Cameron Morgan' />"
+    assert extract_meta(html, "name", "description") == .Some("Cameron Morgan web and graphic designer portfolio site.")
+    assert extract_meta(html, "property", "og:title") == .Some("Cameron Morgan")
+    assert extract_meta(html, "property", "og:missing") == .None
+}
+
+test "check_size_hint_match validates KB and MB hints" {
+    assert check_size_hint_match("PDF, 2 MB", 2005065) == .None
+    assert check_size_hint_match("PDF, 212 KB", 216873) == .None
+    assert check_size_hint_match("PDF, 500 KB", 216873).is_some()
+    assert check_size_hint_match("invalid", 100).is_some()
+}
+
+test "validate_json_ld requires schema.org context and @graph array" {
+    let good = "{\"@context\":\"https://schema.org\",\"@graph\":[{\"@type\":\"Person\"}]}"
+    let bad_ctx = "{\"@context\":\"http://example.com\",\"@graph\":[]}"
+    let no_graph = "{\"@context\":\"https://schema.org\"}"
+    assert validate_json_ld(good) == .None
+    assert validate_json_ld(bad_ctx).is_some()
+    assert validate_json_ld(no_graph).is_some()
+    assert validate_json_ld("not json").is_some()
+}
+
+test "verify reports missing files under MemFs" {
+    provide { std.sys.MemFs } {
+        let report = verify(".")
+        assert !report.errors.is_empty()
+    }
+}

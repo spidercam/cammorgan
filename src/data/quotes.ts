@@ -94,8 +94,9 @@ export const quotes: readonly Quote[] = [
 		source: 'Letters to Malcolm',
 	},
 	{
-		text: 'The sovereignty of God is the pillow upon which the child of God rests his head at night.',
+		text: 'There is no attribute of God more comforting to his children than the doctrine of Divine Sovereignty.',
 		author: 'Charles Spurgeon',
+		source: 'Divine Sovereignty',
 	},
 	{
 		text: 'When you painted on earth—at least in your earlier days—it was because you caught glimpses of Heaven in the earthly landscape.',

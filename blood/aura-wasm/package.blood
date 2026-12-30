@@ -1,0 +1,7 @@
+Package {
+    name: "aura_wasm"
+    caps: []
+    ffi: Ffi {
+        symbols: ["aura_radius", "aura_step"]
+    }
+}

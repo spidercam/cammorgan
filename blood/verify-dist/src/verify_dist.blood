@@ -1,0 +1,721 @@
+namespace verify_dist
+
+@derive(Copy)
+pub struct Budgets {
+    pub html_max_bytes: u64 = 32768
+    pub css_total_max_bytes: u64 = 16384
+    pub inline_js_max_bytes: u64 = 6144
+    pub js_total_max_bytes: u64 = 12288
+    pub font_max_bytes: u64 = 56320
+    pub fonts_total_max_bytes: u64 = 153600
+    pub og_image_max_bytes: u64 = 51200
+    pub max_font_preloads: u64 = 2
+}
+
+@derive(Copy)
+pub struct VerifyFailed {
+    pub count: u64
+}
+
+priv fn find_opt(haystack: str, needle: str, start: u64) -> Option<u64> {
+    try {
+        Option.Some(haystack.find_from(needle, start)?)
+    } catch {
+        std.NotFound { .. } => Option.None
+    }
+}
+
+priv fn stat_opt(path: str) -> Option<std.sys.Stat> needs { std.sys.Fs } {
+    try {
+        Option.Some(std.sys.Fs.stat(path)?)
+    } catch {
+        std.sys.IoError { .. } => Option.None
+    }
+}
+
+pub struct Report {
+    pub errors: Vec<str>
+    pub summary: str
+}
+
+priv fn site_url() -> str {
+    "https://www.cammorgan.com"
+}
+
+priv fn ascii_lower(s: str) -> str {
+    let out = std.bytes.Bytes.with_capacity(s.len())
+    let i: u64 = 0
+    while i < s.len() {
+        let b = s.byte(i)
+        if b >= 65u8 && b <= 90u8 {
+            out.push_byte(b + 32u8)
+        } else {
+            out.push_byte(b)
+        }
+        i = i + 1
+    }
+    out.to_str() ?? s.clone()
+}
+
+priv fn is_ascii_space(b: u8) -> bool {
+    b == 32u8 || b == 9u8 || b == 10u8 || b == 13u8
+}
+
+priv fn is_ident_char(b: u8) -> bool {
+    (b >= 65u8 && b <= 90u8) || (b >= 97u8 && b <= 122u8) || (b >= 48u8 && b <= 57u8) || b == 45u8 || b == 95u8
+}
+
+priv fn format_kib(bytes: u64) -> str {
+    // Round to 1 decimal place: (bytes * 10 + 512) / 1024
+    let tenths = (bytes * 10 + 512) / 1024
+    let whole = tenths / 10
+    let frac = tenths % 10
+    "${whole}.${frac} KiB"
+}
+
+priv fn join_path(base: str, rel: str) -> str {
+    if base == "" || base == "." {
+        rel.clone()
+    } else if base.ends_with("/") {
+        "${base}${rel}"
+    } else {
+        "${base}/${rel}"
+    }
+}
+
+priv fn walk_files_into(dir: str, mut out: Vec<str>) needs { std.sys.Fs } {
+    let entries = std.sys.Fs.list(dir) ?? []
+    for entry in entries {
+        let full = join_path(dir, entry.name)
+        match entry.kind {
+            .Dir => walk_files_into(full, mut out),
+            .File => out.push(move full),
+            _ => (),
+        }
+    }
+}
+
+priv fn check_headers(contents: str, mut errors: Vec<str>) {
+    let rules = Set.new<str>()
+    let route = ""
+    for line in contents.lines() {
+        let trimmed = line.trim()
+        if trimmed.is_empty() || trimmed.starts_with("#") {
+            continue
+        }
+        let first = line.byte(0)
+        if is_ascii_space(first) {
+            rules.insert("${route} ${trimmed}")
+        } else {
+            route = trimmed
+        }
+    }
+
+    let required: Vec<str> = [
+        "/* X-Content-Type-Options: nosniff",
+        "/* X-Frame-Options: DENY",
+        "/* Strict-Transport-Security: max-age=31536000",
+        "/* Content-Security-Policy: frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "/assets/* Cache-Control: public, max-age=86400",
+        "/_astro/* Cache-Control: public, max-age=31536000, immutable",
+    ]
+    for rule in required {
+        if !rules.contains(rule) {
+            errors.push("dist/_headers missing rule for ${rule}")
+        }
+    }
+}
+
+priv fn check_required_files(root: str, mut errors: Vec<str>) needs { std.sys.Fs } {
+    let required: Vec<str> = [
+        "index.html",
+        "about/index.html",
+        "404.html",
+        "robots.txt",
+        "sitemap.xml",
+        "og-image.png",
+        "apple-touch-icon.png",
+        "favicon.svg",
+        "favicon.ico",
+        "_headers",
+        "assets/pdfs/Cameron-Morgan_Portfolio.pdf",
+        "assets/pdfs/Cameron-Morgan_Resume.pdf",
+    ]
+    for file in required {
+        let rel = "dist/${file}"
+        let full = join_path(root, rel)
+        let .Some(st) = stat_opt(full) else {
+            errors.push("${rel} is missing or empty")
+            continue
+        }
+        if !(st.kind is .File) || st.len == 0 {
+            errors.push("${rel} is missing or empty")
+            continue
+        }
+        if file.ends_with(".pdf") {
+            let bytes = std.sys.Fs.read(full) ?? []
+            if bytes.len() < 5
+                || bytes[0] != 37u8
+                || bytes[1] != 80u8
+                || bytes[2] != 68u8
+                || bytes[3] != 70u8
+                || bytes[4] != 45u8
+            {
+                errors.push("${rel} has an invalid file signature")
+            }
+        } else if file == "favicon.ico" {
+            let bytes = std.sys.Fs.read(full) ?? []
+            if bytes.len() < 4
+                || bytes[0] != 0u8
+                || bytes[1] != 0u8
+                || bytes[2] != 1u8
+                || bytes[3] != 0u8
+            {
+                errors.push("${rel} has an invalid file signature")
+            }
+        }
+        if file == "_headers" {
+            let text = std.sys.Fs.read_text(full) ?? ""
+            check_headers(text, mut errors)
+        }
+    }
+}
+
+/// Extract an HTML attribute value from a single tag string (case-insensitive attribute name).
+pub fn extract_attr(tag: str, attr_name: str) -> Option<str> {
+    let lower = ascii_lower(tag)
+    let want = ascii_lower(attr_name)
+    let pos: u64 = 0
+    while pos < lower.len() {
+        let .Some(idx) = find_opt(lower, want, pos) else {
+            return .None
+        }
+        let after = idx + want.len()
+        let prev_ok = idx == 0 || !is_ident_char(lower.byte(idx - 1))
+        if prev_ok && after < lower.len() {
+            // Skip optional spaces before '='
+            let eq = after
+            while eq < lower.len() && is_ascii_space(lower.byte(eq)) {
+                eq = eq + 1
+            }
+            if eq < lower.len() && lower.byte(eq) == 61u8 {
+                let val_start = eq + 1
+                while val_start < tag.len() && is_ascii_space(tag.byte(val_start)) {
+                    val_start = val_start + 1
+                }
+                if val_start < tag.len() {
+                    let q = tag.byte(val_start)
+                    if q == 34u8 || q == 39u8 {
+                        let end = val_start + 1
+                        while end < tag.len() && tag.byte(end) != q {
+                            end = end + 1
+                        }
+                        if end < tag.len() {
+                            return .Some(tag[val_start + 1..end].clone())
+                        }
+                    } else {
+                        let end = val_start
+                        while end < tag.len() && !is_ascii_space(tag.byte(end)) && tag.byte(end) != 62u8 {
+                            end = end + 1
+                        }
+                        return .Some(tag[val_start..end].clone())
+                    }
+                }
+            }
+        }
+        pos = idx + 1
+    }
+    .None
+}
+
+/// Find all tags with the given lowercase tag name (e.g. "meta", "link", "h1").
+priv fn find_open_tags(html: str, tag_name: str) -> Vec<str> {
+    let lower = ascii_lower(html)
+    let needle = "<${tag_name}"
+    let out: Vec<str> = []
+    let pos: u64 = 0
+    while pos < lower.len() {
+        let .Some(idx) = find_opt(lower, needle, pos) else {
+            break
+        }
+        let next_idx = idx + needle.len()
+        if next_idx < lower.len() {
+            let ch = lower.byte(next_idx)
+            if is_ascii_space(ch) || ch == 62u8 || ch == 47u8 {
+                if find_opt(html, ">", next_idx) is .Some(end) {
+                    out.push(html[idx..end + 1].clone())
+                    pos = end + 1
+                    continue
+                }
+            }
+        }
+        pos = idx + 1
+    }
+    out
+}
+
+pub fn extract_meta(html: str, attr: str, name: str) -> Option<str> {
+    let want_name = ascii_lower(name)
+    for tag in find_open_tags(html, "meta") {
+        if extract_attr(tag, attr) is .Some(v) {
+            if ascii_lower(v) == want_name {
+                return extract_attr(tag, "content")
+            }
+        }
+    }
+    .None
+}
+
+priv fn extract_between_tags(html: str, open_tag: str, close_tag: str) -> Vec<str> {
+    let lower = ascii_lower(html)
+    let open_l = ascii_lower(open_tag)
+    let close_l = ascii_lower(close_tag)
+    let out: Vec<str> = []
+    let pos: u64 = 0
+    while pos < lower.len() {
+        let .Some(start) = find_opt(lower, open_l, pos) else {
+            break
+        }
+        let content_start = start + open_l.len()
+        let .Some(end) = find_opt(lower, close_l, content_start) else {
+            break
+        }
+        out.push(html[content_start..end].clone())
+        pos = end + close_l.len()
+    }
+    out
+}
+
+priv struct ScriptBlock {
+    open_tag: str
+    body: str
+}
+
+priv fn find_script_blocks(html: str) -> Vec<ScriptBlock> {
+    let lower = ascii_lower(html)
+    let out: Vec<ScriptBlock> = []
+    let pos: u64 = 0
+    while pos < lower.len() {
+        let .Some(idx) = find_opt(lower, "<script", pos) else {
+            break
+        }
+        let next_idx = idx + 7
+        if next_idx < lower.len() {
+            let ch = lower.byte(next_idx)
+            if is_ascii_space(ch) || ch == 62u8 {
+                if find_opt(html, ">", next_idx) is .Some(tag_end) {
+                    if find_opt(lower, "</script>", tag_end + 1) is .Some(body_end) {
+                        out.push(ScriptBlock {
+                            open_tag: html[idx..tag_end + 1].clone(),
+                            body: html[tag_end + 1..body_end].clone(),
+                        })
+                        pos = body_end + 9
+                        continue
+                    }
+                }
+            }
+        }
+        pos = idx + 1
+    }
+    out
+}
+
+priv fn extract_quoted_value(block: str, key: str, start_at: u64) -> Option<(str, u64)> {
+    let .Some(k_idx) = find_opt(block, key, start_at) else {
+        return .None
+    }
+    let pos = k_idx + key.len()
+    while pos < block.len() && (is_ascii_space(block.byte(pos)) || block.byte(pos) == 58u8) {
+        pos = pos + 1
+    }
+    if pos >= block.len() {
+        return .None
+    }
+    let q = block.byte(pos)
+    if q != 39u8 && q != 34u8 {
+        return .None
+    }
+    let end = pos + 1
+    while end < block.len() && block.byte(end) != q {
+        end = end + 1
+    }
+    if end >= block.len() {
+        return .None
+    }
+    .Some((block[pos + 1..end].clone(), end + 1))
+}
+
+/// Parse "PDF, 2 MB" or "PDF, 212 KB" and check against file size in bytes.
+pub fn check_size_hint_match(size_hint: str, file_bytes: u64) -> Option<str> {
+    if !size_hint.starts_with("PDF,") {
+        return .Some("Unsupported sizeHint format \"${size_hint}\"")
+    }
+    let rest = size_hint[4..size_hint.len()].trim()
+    let parts = rest.split(" ")
+    if parts.len() != 2 {
+        return .Some("Unsupported sizeHint format \"${size_hint}\"")
+    }
+    let value_str = parts[0].trim()
+    let unit = ascii_lower(parts[1].trim())
+    let divisor: f64 = if unit == "mb" {
+        1048576.0
+    } else if unit == "kb" {
+        1024.0
+    } else {
+        return .Some("Unsupported sizeHint format \"${size_hint}\"")
+    }
+    let actual_hint_opt: Option<f64> = try {
+        Option.Some(std.num.parse_f64(value_str)?)
+    } catch {
+        std.Malformed { .. } => Option.None
+    }
+    let .Some(actual_hint) = actual_hint_opt else {
+        return .Some("Unsupported sizeHint format \"${size_hint}\"")
+    }
+
+    let decimals: u64 = if find_opt(value_str, ".", 0) is .Some(dot) {
+        value_str.len() - dot - 1
+    } else {
+        0
+    }
+    let scale: f64 = if decimals == 0 {
+        1.0
+    } else if decimals == 1 {
+        10.0
+    } else {
+        100.0
+    }
+    let raw = (file_bytes.to_f64() / divisor) * scale
+    let rounded = (raw + 0.5).to_u64().to_f64() / scale
+    if std.f64.abs(rounded - actual_hint) > 0.0001 {
+        let unit_upper = if unit == "mb" { "MB" } else { "KB" }
+        return .Some("sizeHint is \"${size_hint}\", expected \"PDF, ${rounded} ${unit_upper}\" (${file_bytes} B)")
+    }
+    .None
+}
+
+priv fn check_document_size_hints(root: str, mut errors: Vec<str>) needs { std.sys.Fs } {
+    let site_path = join_path(root, "src/data/site.ts")
+    let site_source = std.sys.Fs.read_text(site_path) ?? ""
+    let marker = "export const documents ="
+    let .Some(start) = find_opt(site_source, marker, 0) else {
+        errors.push("Could not locate documents definition in src/data/site.ts")
+        return
+    }
+    let .Some(end) = find_opt(site_source, "} as const;", start) else {
+        errors.push("Could not locate end of documents definition in src/data/site.ts")
+        return
+    }
+    let block = site_source[start..end]
+    let pos: u64 = 0
+    let count: u64 = 0
+    while pos < block.len() {
+        let .Some((href, after_href)) = extract_quoted_value(block, "href", pos) else {
+            break
+        }
+        let .Some((hint, after_hint)) = extract_quoted_value(block, "sizeHint", after_href) else {
+            break
+        }
+        pos = after_hint
+        if !href.ends_with(".pdf") {
+            continue
+        }
+        count = count + 1
+        let trimmed_href = if href.starts_with("/") { href[1..href.len()].clone() } else { href.clone() }
+        let dist_rel = "dist/${trimmed_href}"
+        let full = join_path(root, dist_rel)
+        let .Some(st) = stat_opt(full) else {
+            errors.push("${dist_rel} referenced in src/data/site.ts is missing from dist/")
+            continue
+        }
+        if !(st.kind is .File) {
+            errors.push("${dist_rel} referenced in src/data/site.ts is missing from dist/")
+            continue
+        }
+        if check_size_hint_match(hint, st.len) is .Some(msg) {
+            errors.push("${href} ${msg}")
+        }
+    }
+    if count == 0 {
+        errors.push("No PDF sizeHint entries found in src/data/site.ts")
+    }
+}
+
+pub fn validate_json_ld(raw: str) -> Option<str> {
+    let parsed_opt: Option<std.json.Value> = try {
+        Option.Some(std.json.decode<std.json.Value>(raw)?)
+    } catch {
+        std.json.Bad { .. } => Option.None
+    }
+    let .Some(val) = parsed_opt else {
+        return .Some("invalid JSON-LD")
+    }
+    match val {
+        .Object { keys, values } => {
+            let has_context = false
+            let has_graph = false
+            let i: u64 = 0
+            while i < keys.len() {
+                let k = keys[i]
+                if k == "@context" {
+                    if values[i] is .Str { value } {
+                        if value == "https://schema.org" {
+                            has_context = true
+                        }
+                    }
+                } else if k == "@graph" {
+                    if values[i] is .List { .. } {
+                        has_graph = true
+                    }
+                }
+                i = i + 1
+            }
+            if !has_context || !has_graph {
+                return .Some("JSON-LD must declare @context \"https://schema.org\" and @graph array")
+            }
+            .None
+        }
+        _ => .Some("JSON-LD root must be a JSON object"),
+    }
+}
+
+priv fn check_seo(root: str, budgets: Budgets, mut errors: Vec<str>) needs { std.sys.Fs } {
+    let origin = "${site_url()}/"
+    let sitemap_text = std.sys.Fs.read_text(join_path(root, "dist/sitemap.xml")) ?? ""
+    let sitemap_urls = extract_between_tags(sitemap_text, "<loc>", "</loc>")
+    if sitemap_urls.is_empty() {
+        errors.push("dist/sitemap.xml contains no <loc> entries")
+    }
+
+    for raw_url in sitemap_urls {
+        let url = raw_url.trim()
+        if !url.starts_with(origin) {
+            errors.push("sitemap.xml contains unexpected origin: ${url}")
+            continue
+        }
+        let path_part = url[origin.len()..url.len()]
+        let target_rel = if path_part.is_empty() {
+            "dist/index.html"
+        } else {
+            let clean = if path_part.ends_with("/") {
+                path_part[0..path_part.len() - 1].clone()
+            } else {
+                path_part.clone()
+            }
+            "dist/${clean}/index.html"
+        }
+        let ok = if stat_opt(join_path(root, target_rel)) is .Some(st) { st.kind is .File } else { false }
+        if !ok {
+            errors.push("sitemap.xml references ${url}, but ${target_rel} does not exist")
+        }
+    }
+
+    let pages: Vec<(str, str)> = [
+        ("dist/index.html", "${site_url()}/"),
+        ("dist/about/index.html", "${site_url()}/about/"),
+    ]
+
+    for (file, canonical) in pages {
+        let in_sitemap = false
+        for u in sitemap_urls {
+            if u.trim() == canonical {
+                in_sitemap = true
+            }
+        }
+        if !in_sitemap {
+            errors.push("dist/sitemap.xml is missing ${canonical}")
+        }
+
+        let html = std.sys.Fs.read_text(join_path(root, file)) ?? ""
+
+        let titles = extract_between_tags(html, "<title>", "</title>")
+        let title = if titles.is_empty() { "" } else { titles[0].trim() }
+        if title.len() < 10 || title.len() > 70 {
+            errors.push("${file} <title> length (${title.len()}) should be between 10 and 70 chars")
+        }
+
+        let desc = extract_meta(html, "name", "description") ?? ""
+        if desc.len() < 50 || desc.len() > 170 {
+            errors.push("${file} meta description length (${desc.len()}) should be between 50 and 170 chars")
+        }
+
+        let canonical_href: Option<str> = .None
+        let font_preloads: u64 = 0
+        for link_tag in find_open_tags(html, "link") {
+            let rel = ascii_lower(extract_attr(link_tag, "rel") ?? "")
+            if rel == "canonical" {
+                canonical_href = extract_attr(link_tag, "href")
+            }
+            if rel == "preload" {
+                let as_val = ascii_lower(extract_attr(link_tag, "as") ?? "")
+                if as_val == "font" {
+                    font_preloads = font_preloads + 1
+                }
+            }
+        }
+        let got_canonical = canonical_href ?? ""
+        if got_canonical != canonical {
+            errors.push("${file} canonical URL is \"${got_canonical}\", expected \"${canonical}\"")
+        }
+
+        let robots = extract_meta(html, "name", "robots") ?? ""
+        if robots.contains("noindex") {
+            errors.push("${file} should not contain noindex")
+        }
+
+        let og_props: Vec<str> = ["og:title", "og:description", "og:url", "og:image", "og:type"]
+        for prop in og_props {
+            if extract_meta(html, "property", prop).is_none() {
+                errors.push("${file} is missing meta property=\"${prop}\"")
+            }
+        }
+
+        let tw_names: Vec<str> = ["twitter:card", "twitter:title", "twitter:description", "twitter:image"]
+        for name in tw_names {
+            if extract_meta(html, "name", name).is_none() {
+                errors.push("${file} is missing meta name=\"${name}\"")
+            }
+        }
+
+        let h1_count = find_open_tags(html, "h1").len()
+        if h1_count != 1 {
+            errors.push("${file} should have exactly 1 <h1>, found ${h1_count}")
+        }
+
+        let json_ld_count: u64 = 0
+        for sb in find_script_blocks(html) {
+            let stype = ascii_lower(extract_attr(sb.open_tag, "type") ?? "")
+            if stype == "application/ld+json" {
+                json_ld_count = json_ld_count + 1
+                if validate_json_ld(sb.body) is .Some(msg) {
+                    errors.push("${file} ${msg}")
+                }
+            }
+        }
+        if json_ld_count == 0 {
+            errors.push("${file} is missing JSON-LD structured data")
+        }
+
+        if font_preloads > budgets.max_font_preloads {
+            errors.push("${file} preloads ${font_preloads} fonts (budget: <= ${budgets.max_font_preloads})")
+        }
+    }
+
+    let not_found = std.sys.Fs.read_text(join_path(root, "dist/404.html")) ?? ""
+    let nf_robots = extract_meta(not_found, "name", "robots") ?? ""
+    if !nf_robots.contains("noindex") {
+        errors.push("dist/404.html must include a noindex robots meta tag")
+    }
+    for link_tag in find_open_tags(not_found, "link") {
+        if ascii_lower(extract_attr(link_tag, "rel") ?? "") == "canonical" {
+            errors.push("dist/404.html should not emit a canonical link")
+        }
+    }
+}
+
+priv fn is_js_script_type(stype: str) -> bool {
+    let t = ascii_lower(stype.trim())
+    t.is_empty() || t == "module" || t == "text/javascript" || t == "application/javascript" || t == "text/ecmascript" || t == "application/ecmascript"
+}
+
+priv fn check_budgets(root: str, budgets: Budgets, mut errors: Vec<str>) -> str needs { std.sys.Fs } {
+    let dist_dir = join_path(root, "dist")
+    let files: Vec<str> = []
+    walk_files_into(dist_dir, mut files)
+
+    let css_total: u64 = 0
+    let external_js_total: u64 = 0
+    let inline_scripts = Set.new<str>()
+    let fonts_total: u64 = 0
+    let max_html: u64 = 0
+
+    let astro_prefix = join_path(root, "dist/_astro/")
+    let fonts_prefix = join_path(root, "dist/_astro/fonts/")
+
+    for file in files {
+        let .Some(st) = stat_opt(file) else {
+            continue
+        }
+        let size = st.len
+        if file.ends_with(".html") {
+            if size > max_html {
+                max_html = size
+            }
+            let html = std.sys.Fs.read_text(file) ?? ""
+            for sb in find_script_blocks(html) {
+                if extract_attr(sb.open_tag, "src").is_some() {
+                    continue
+                }
+                let stype = extract_attr(sb.open_tag, "type") ?? ""
+                if is_js_script_type(stype) {
+                    inline_scripts.insert(sb.body.clone())
+                }
+            }
+            if size > budgets.html_max_bytes {
+                errors.push("${file} is ${size} B (budget: <= ${budgets.html_max_bytes} B)")
+            }
+        } else if file.starts_with(astro_prefix) && file.ends_with(".css") {
+            css_total = css_total + size
+        } else if file.starts_with(astro_prefix) && file.ends_with(".js") {
+            external_js_total = external_js_total + size
+        } else if file.starts_with(fonts_prefix) && file.ends_with(".woff2") {
+            fonts_total = fonts_total + size
+            if size > budgets.font_max_bytes {
+                errors.push("${file} is ${size} B (budget: <= ${budgets.font_max_bytes} B)")
+            }
+        }
+    }
+
+    if css_total > budgets.css_total_max_bytes {
+        errors.push("Total CSS is ${css_total} B (budget: <= ${budgets.css_total_max_bytes} B)")
+    }
+
+    let inline_js_total: u64 = 0
+    for script in inline_scripts.items_view() {
+        inline_js_total = inline_js_total + script.len()
+    }
+    if inline_js_total > budgets.inline_js_max_bytes {
+        errors.push("Inline JS is ${format_kib(inline_js_total)} (budget: <= ${format_kib(budgets.inline_js_max_bytes)})")
+    }
+
+    let js_total = external_js_total + inline_js_total
+    if js_total > budgets.js_total_max_bytes {
+        errors.push("Total JS is ${js_total} B (budget: <= ${budgets.js_total_max_bytes} B)")
+    }
+    if fonts_total > budgets.fonts_total_max_bytes {
+        errors.push("Total fonts is ${fonts_total} B (budget: <= ${budgets.fonts_total_max_bytes} B)")
+    }
+
+    let og_size = if stat_opt(join_path(root, "dist/og-image.png")) is .Some(s) { s.len } else { 0 }
+    if og_size > budgets.og_image_max_bytes {
+        errors.push("dist/og-image.png is ${og_size} B (budget: <= ${budgets.og_image_max_bytes} B)")
+    }
+
+    "Build sizes — max HTML: ${format_kib(max_html)}, CSS: ${format_kib(css_total)}, JS: ${format_kib(js_total)} (inline: ${format_kib(inline_js_total)}, external: ${format_kib(external_js_total)}), fonts: ${format_kib(fonts_total)}, OG: ${format_kib(og_size)}"
+}
+
+pub fn verify(root: str) -> Report needs { std.sys.Fs } {
+    let budgets = Budgets {}
+    let errors: Vec<str> = []
+    check_required_files(root, mut errors)
+    check_document_size_hints(root, mut errors)
+    check_seo(root, budgets, mut errors)
+    let summary = check_budgets(root, budgets, mut errors)
+    Report { errors, summary }
+}
+
+pub fn main() fails { std.sys.IoError, VerifyFailed } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        let root = if args.len() > 0 { args[0].clone() } else { "." }
+        let report = verify(root)
+        let line = "${report.summary}\n"
+        std.sys.Stdio.write_out(std.bytes.of_str(line))?
+        if !report.errors.is_empty() {
+            for err in report.errors {
+                std.sys.Stdio.eprintln("ERROR: ${err}")
+            }
+            fail VerifyFailed { count: report.errors.len() }
+        }
+    }
+}

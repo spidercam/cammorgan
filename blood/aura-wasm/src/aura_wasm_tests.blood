@@ -1,0 +1,31 @@
+namespace aura_wasm
+
+test "layer_radius clamps to layer bounds" {
+    assert layer_radius(500.0, 0) == 300.0
+    assert std.f64.abs(layer_radius(1200.0, 0) - 408.0) < 0.000001
+    assert layer_radius(2000.0, 0) == 460.0
+
+    assert layer_radius(500.0, 1) == 220.0
+    assert std.f64.abs(layer_radius(1200.0, 1) - 288.0) < 0.000001
+    assert layer_radius(2000.0, 1) == 340.0
+}
+
+test "step_state advances lead faster than trail and eventually settles" {
+    let state: Vec<f64> = [400.0, 200.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0 / 60.0]
+    let moving = step_state(mut state.items.slice_mut(0, 9))
+    assert moving == 1i32
+    assert state[2] > state[4]
+    assert state[3] > state[5]
+    assert state[6] > 0.0
+
+    let i: u64 = 0
+    let last_moving = moving
+    while i < 300 {
+        last_moving = step_state(mut state.items.slice_mut(0, 9))
+        i = i + 1
+    }
+    assert last_moving == 0i32
+    assert std.f64.abs(state[2] - 400.0) <= 0.3
+    assert std.f64.abs(state[4] - 400.0) <= 0.3
+    assert std.f64.abs(state[6] - 1.0) <= 0.003
+}

@@ -108,6 +108,7 @@ export function createPersonJsonLd(description: string = site.defaultDescription
 		worksFor: {
 			'@type': 'Organization',
 			name: site.employer.name,
+			url: site.employer.url,
 		},
 		alumniOf: {
 			'@type': 'CollegeOrUniversity',
