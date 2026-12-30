@@ -10,8 +10,9 @@ pnpm = "12"
 lockfile = true
 
 [tasks.dev]
-description = "Start the Astro dev server"
-run = "pnpm dev"
+description = "Start the Astro dev server on http://localhost:${PORT:-4304}"
+run = 'pnpm dev --port "${PORT:-4304}"'
+raw = true
 
 [tasks.build]
 description = "Build the production site"

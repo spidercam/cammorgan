@@ -4,6 +4,7 @@ import { defineConfig, fontProviders } from 'astro/config';
 // https://astro.build/config
 export default defineConfig({
   site: 'https://www.cammorgan.com',
+  server: { port: 4304 },
   fonts: [
     {
       provider: fontProviders.google(),
