@@ -28,6 +28,11 @@ allowBuilds:
 # GHSA-67qx-9g9r-35qr, GHSA-qx47-vpjg-465w, GHSA-f3vc-4w2g-4762,
 # GHSA-5pwf-qwq7-cwxj, and GHSA-pvqx-4ghw-x6gp are fixed in
 # domutils >= 4.1.0. No 3.x release includes the fix.
+# wrangler 4.177.0 pulls miniflare 5.20261217.1, which pins ws 8.23.1.
+# GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr, GHSA-8862-65x6-997w, and
+# GHSA-25qv-j4h4-x525 are fixed in ws >= 8.23.4. No current wrangler or
+# miniflare release includes the fix.
 overrides:
   "css-what": ">=8.1.0"
   "domutils": ">=4.1.0"
+  "ws": ">=8.23.4"
