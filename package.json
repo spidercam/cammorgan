@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
+    "build:ci": "pnpm run verify",
     "preview": "astro preview",
     "check": "astro check",
     "lint:code": "biome check",
