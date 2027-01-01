@@ -80,7 +80,7 @@ export const featuredProjects: readonly FeaturedProject[] = [
 	{
 		name: 'Comic Stories',
 		href: 'https://www.comicstories.org/',
-		shortDescription: 'American comics from the Golden Age to the Modern Age',
+		shortDescription: 'Comics and manga from the Golden Age to the Modern Age',
 	},
 ];
 
