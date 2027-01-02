@@ -138,8 +138,6 @@ jobs:
 
       - name: Check cammorgan.com and www.cammorgan.com
         env:
-          GH_TOKEN: ${{ github.token }}
-          EVENT_NAME: ${{ github.event_name }}
           CHECK_ATTEMPTS: "30"
           CHECK_INTERVAL: "20"
           CHECK_CONSECUTIVE: "2"

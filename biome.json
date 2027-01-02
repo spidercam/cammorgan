@@ -1,7 +1,14 @@
 {
 	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
 	"files": {
-		"includes": ["src/**/*.ts", "src/**/*.css", "scripts/*.mjs", "tests/*.ts"]
+		"includes": [
+			"astro.config.mjs",
+			"playwright.config.ts",
+			"src/**/*.ts",
+			"src/**/*.css",
+			"scripts/*.mjs",
+			"tests/*.ts"
+		]
 	},
 	"formatter": {
 		"enabled": true,

@@ -148,32 +148,35 @@ const structuredDataJson = serializeJsonLd(structuredData);
 		</div>
 		<p class="visually-hidden" aria-live="polite" aria-atomic="true" data-quote-status></p>
 	</section>
-</BaseLayout>
+	<script>
+		const figures = document.querySelectorAll<HTMLElement>('.quote-section figure');
+		const prev = document.querySelector<HTMLButtonElement>('[data-quote-prev]');
+		const next = document.querySelector<HTMLButtonElement>('[data-quote-next]');
+		const status = document.querySelector<HTMLElement>('[data-quote-status]');
+		let current = 0;
 
-<script>
-	const figures = document.querySelectorAll<HTMLElement>('.quote-section figure');
-	const prev = document.querySelector<HTMLButtonElement>('[data-quote-prev]');
-	const next = document.querySelector<HTMLButtonElement>('[data-quote-next]');
-	const status = document.querySelector<HTMLElement>('[data-quote-status]');
-	let current = 0;
-
-	function showQuote(index: number) {
-		if (figures.length < 2) return;
-		figures[current].ariaHidden = 'true';
-		current = (index + figures.length) % figures.length;
-		const active = figures[current];
-		active.ariaHidden = 'false';
-		if (status) {
-			const quote = active.querySelector('blockquote')?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
-			const attribution =
-				active.querySelector('figcaption')?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
-			status.textContent = attribution ? `${quote} — ${attribution}` : quote;
+		function showQuote(index: number) {
+			if (figures.length < 2) return;
+			figures[current].ariaHidden = 'true';
+			current = (index + figures.length) % figures.length;
+			const active = figures[current];
+			active.ariaHidden = 'false';
+			if (status) {
+				const quote =
+					active.querySelector('blockquote')?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+				const attribution =
+					active.querySelector('figcaption')?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+				const position = `${current + 1} of ${figures.length}`;
+				status.textContent = attribution
+					? `${quote} — ${attribution} (${position})`
+					: `${quote} (${position})`;
+			}
 		}
-	}
 
-	prev?.addEventListener('click', () => showQuote(current - 1));
-	next?.addEventListener('click', () => showQuote(current + 1));
-</script>
+		prev?.addEventListener('click', () => showQuote(current - 1));
+		next?.addEventListener('click', () => showQuote(current + 1));
+	</script>
+</BaseLayout>
 
 <style>
 	.intro {
