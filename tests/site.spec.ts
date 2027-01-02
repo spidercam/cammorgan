@@ -142,6 +142,25 @@ test.describe('theme persistence and navigation', () => {
 		);
 	});
 
+	test('syncs theme changes across open tabs via storage events', async ({ context }) => {
+		const pageA = await context.newPage();
+		const pageB = await context.newPage();
+		await pageA.emulateMedia({ colorScheme: 'light' });
+		await pageB.emulateMedia({ colorScheme: 'light' });
+
+		await pageA.goto('/');
+		await pageB.goto('/about/');
+
+		await pageA.click('[data-theme-toggle]');
+		await expect(pageA.locator('html')).toHaveAttribute('data-theme', 'dark');
+		await expect(pageB.locator('html')).toHaveAttribute('data-theme', 'dark');
+		await expect(pageB.locator('[data-theme-toggle]')).toHaveAccessibleName('Switch to light mode');
+		await expect(pageB.locator('meta[data-theme-color="dark"]')).toHaveAttribute('media', 'all');
+
+		await pageA.close();
+		await pageB.close();
+	});
+
 	test('serves both PDF links', async ({ request }) => {
 		for (const path of [
 			'/assets/pdfs/Cameron-Morgan_Portfolio.pdf',
@@ -174,15 +193,19 @@ test.describe('keyboard, motion, quotations, and no-JS fallback', () => {
 		await page.goto('/');
 
 		const quotes = page.locator('.quote-section figure');
+		const total = await quotes.count();
+		const paddedTotal = String(total).padStart(2, '0');
 		const firstQuote = quotes.nth(0);
 		const secondQuote = quotes.nth(1);
 		const lastQuote = quotes.last();
 		const prev = page.locator('[data-quote-prev]');
 		const next = page.locator('[data-quote-next]');
+		const counter = page.locator('[data-quote-counter]');
 		const status = page.locator('[data-quote-status]');
 
 		await expect(firstQuote).toHaveAttribute('aria-hidden', 'false');
 		await expect(secondQuote).toHaveAttribute('aria-hidden', 'true');
+		await expect(counter).toHaveText(`01 / ${paddedTotal}`);
 		await expect(status).toHaveText('');
 
 		// Does not advance on its own.
@@ -193,6 +216,7 @@ test.describe('keyboard, motion, quotations, and no-JS fallback', () => {
 		await next.click();
 		await expect(firstQuote).toHaveAttribute('aria-hidden', 'true');
 		await expect(secondQuote).toHaveAttribute('aria-hidden', 'false');
+		await expect(counter).toHaveText(`02 / ${paddedTotal}`);
 		const secondQuoteText = (await secondQuote.locator('blockquote').textContent())?.trim() ?? '';
 		await expect(status).toContainText(secondQuoteText);
 
@@ -200,15 +224,81 @@ test.describe('keyboard, motion, quotations, and no-JS fallback', () => {
 		await prev.click();
 		await expect(firstQuote).toHaveAttribute('aria-hidden', 'false');
 		await expect(secondQuote).toHaveAttribute('aria-hidden', 'true');
+		await expect(counter).toHaveText(`01 / ${paddedTotal}`);
 
 		await prev.click();
 		await expect(firstQuote).toHaveAttribute('aria-hidden', 'true');
 		await expect(lastQuote).toHaveAttribute('aria-hidden', 'false');
+		await expect(counter).toHaveText(`${paddedTotal} / ${paddedTotal}`);
 
 		// Next wraps back to the first quote.
 		await next.click();
 		await expect(lastQuote).toHaveAttribute('aria-hidden', 'true');
 		await expect(firstQuote).toHaveAttribute('aria-hidden', 'false');
+		await expect(counter).toHaveText(`01 / ${paddedTotal}`);
+
+		// Keyboard ArrowRight / ArrowLeft work when focus is inside the quote section.
+		await next.focus();
+		await page.keyboard.press('ArrowRight');
+		await expect(secondQuote).toHaveAttribute('aria-hidden', 'false');
+		await expect(counter).toHaveText(`02 / ${paddedTotal}`);
+
+		await page.keyboard.press('ArrowLeft');
+		await expect(firstQuote).toHaveAttribute('aria-hidden', 'false');
+		await expect(counter).toHaveText(`01 / ${paddedTotal}`);
+
+		// Touch swipe navigates and touchcancel resets tracking cleanly.
+		await page.evaluate(() => {
+			const section = document.querySelector('.quote-section');
+			if (!section) throw new Error('missing quote section');
+			const fireTouch = (type: string, x: number, y: number) => {
+				const touch = new Touch({
+					identifier: 1,
+					target: section,
+					clientX: x,
+					clientY: y,
+				});
+				section.dispatchEvent(
+					new TouchEvent(type, {
+						bubbles: true,
+						cancelable: true,
+						touches: type === 'touchstart' ? [touch] : [],
+						changedTouches: [touch],
+					}),
+				);
+			};
+			// Cancelled swipe should not trigger navigation on a subsequent touchend.
+			fireTouch('touchstart', 240, 100);
+			fireTouch('touchcancel', 200, 100);
+			fireTouch('touchend', 100, 100);
+		});
+		await expect(firstQuote).toHaveAttribute('aria-hidden', 'false');
+
+		await page.evaluate(() => {
+			const section = document.querySelector('.quote-section');
+			if (!section) throw new Error('missing quote section');
+			const fireTouch = (type: string, x: number, y: number) => {
+				const touch = new Touch({
+					identifier: 2,
+					target: section,
+					clientX: x,
+					clientY: y,
+				});
+				section.dispatchEvent(
+					new TouchEvent(type, {
+						bubbles: true,
+						cancelable: true,
+						touches: type === 'touchstart' ? [touch] : [],
+						changedTouches: [touch],
+					}),
+				);
+			};
+			// Swipe left advances to next quote.
+			fireTouch('touchstart', 240, 100);
+			fireTouch('touchend', 140, 104);
+		});
+		await expect(secondQuote).toHaveAttribute('aria-hidden', 'false');
+		await expect(counter).toHaveText(`02 / ${paddedTotal}`);
 	});
 
 	test('project rows respond to keyboard focus and hover', async ({ page }) => {
@@ -264,6 +354,7 @@ test.describe('keyboard, motion, quotations, and no-JS fallback', () => {
 		await expect(page.locator('[data-theme-toggle]')).toBeHidden();
 		await expect(page.locator('[data-quote-prev]')).toBeHidden();
 		await expect(page.locator('[data-quote-next]')).toBeHidden();
+		await expect(page.locator('[data-quote-counter]')).toBeHidden();
 		await expect(page.locator('.quote-section figure').nth(0)).toHaveAttribute(
 			'aria-hidden',
 			'false',

@@ -52,3 +52,15 @@ media.addEventListener('change', () => {
 	syncButton();
 	requestAuraFrame();
 });
+
+window.addEventListener('storage', (event) => {
+	if (event.key !== 'theme' && event.key !== null) return;
+	if (event.newValue === 'light' || event.newValue === 'dark') {
+		root.dataset.theme = event.newValue;
+	} else {
+		delete root.dataset.theme;
+	}
+	syncThemeColor();
+	syncButton();
+	requestAuraFrame();
+});

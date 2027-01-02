@@ -55,7 +55,7 @@ All commands are run from the root of the project:
 * Production build: `pnpm build`
 * Preview build: `pnpm preview`
 * Type check: `pnpm check`
-* Lint the built HTML: `pnpm lint`
+* Lint code (Biome) and built HTML: `pnpm lint`
 * Verify required files, SEO metadata, and performance budgets: `pnpm verify:dist`
 * Browser and axe accessibility tests (run after build): `pnpm test:e2e`
 * Type check, build, lint, and dist verification: `pnpm verify`

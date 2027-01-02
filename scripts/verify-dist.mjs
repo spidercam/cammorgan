@@ -1,6 +1,7 @@
 // @ts-check
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
+import { formatPdfSize } from '../src/data/site.ts';
 import { BUILD_BUDGETS } from './budgets.mjs';
 
 const SITE_URL = 'https://www.cammorgan.com';
@@ -78,8 +79,12 @@ function checkHeaders(contents) {
 		'/* X-Frame-Options: DENY',
 		'/* Strict-Transport-Security: max-age=31536000',
 		"/* Content-Security-Policy: frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+		'/* Referrer-Policy: strict-origin-when-cross-origin',
+		'/* Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()',
+		'/* Cross-Origin-Opener-Policy: same-origin',
 		'/assets/* Cache-Control: public, max-age=86400',
 		'/_astro/* Cache-Control: public, max-age=31536000, immutable',
+		'https://:worker.:subdomain.workers.dev/* X-Robots-Tag: noindex',
 	]) {
 		if (!rules.has(rule)) fail(`dist/_headers missing rule for ${rule}`);
 	}
@@ -99,14 +104,6 @@ function extractMeta(html, attr, name) {
 	return html.match(pattern)?.[1] ?? null;
 }
 
-/** @param {number} size */
-function formatPdfSizeHint(size) {
-	if (size >= 1024 * 1024) {
-		return `PDF, ${Math.round(size / (1024 * 1024))} MB`;
-	}
-	return `PDF, ${Math.max(1, Math.round(size / 1024))} KB`;
-}
-
 function checkDocumentSizeHints() {
 	const pdfs = [
 		'assets/pdfs/Cameron-Morgan_Portfolio.pdf',
@@ -124,7 +121,7 @@ function checkDocumentSizeHints() {
 			fail(`${filePath} is missing or empty`);
 			continue;
 		}
-		const expectedHint = `(${formatPdfSizeHint(stat.size)})`;
+		const expectedHint = `(${formatPdfSize(stat.size)})`;
 		for (const { file, html } of pages) {
 			if (!html.includes(`/${relPath}`) || !html.includes(expectedHint)) {
 				fail(`${file} is missing /${relPath} with expected size hint "${expectedHint}"`);

@@ -1,13 +1,17 @@
 import { statSync } from 'node:fs';
 import path from 'node:path';
 
+export function formatPdfSize(bytes: number): string {
+	if (bytes >= 1024 * 1024) {
+		return `PDF, ${Math.round(bytes / (1024 * 1024))} MB`;
+	}
+	return `PDF, ${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
 function formatPdfSizeHint(publicHref: string): string {
 	const filePath = path.join(process.cwd(), 'public', publicHref.replace(/^\//, ''));
 	const { size } = statSync(filePath);
-	if (size >= 1024 * 1024) {
-		return `PDF, ${Math.round(size / (1024 * 1024))} MB`;
-	}
-	return `PDF, ${Math.max(1, Math.round(size / 1024))} KB`;
+	return formatPdfSize(size);
 }
 
 export const site = {

@@ -25,7 +25,7 @@ pnpm dev          # Astro dev server
 pnpm build        # production build → dist/
 pnpm preview      # preview the production build
 pnpm check        # astro check (TypeScript / template diagnostics)
-pnpm lint         # html-validate on dist/ (run after build)
+pnpm lint         # Biome code lint + html-validate on dist/ (run after build)
 pnpm verify:dist  # required files, SEO metadata, and performance budgets in dist/
 pnpm test:e2e     # Playwright browser regression and axe accessibility tests
 pnpm verify       # check + build + lint + verify:dist
@@ -56,7 +56,7 @@ When waiting for push CI, find the run for the pushed SHA with `gh run list --wo
 | Path | Role |
 |------|------|
 | `src/pages/index.astro` | Homepage markup, featured web projects, quotations, JSON-LD, and scoped page styles |
-| `src/pages/about.astro` | About page (experience, selected work, education, skills, JSON-LD, and scoped styles) |
+| `src/pages/about.astro` | About page (narrative bio, PDF links, JSON-LD, and scoped styles) |
 | `src/pages/404.astro` | Not-found page (the Worker serves `dist/404.html` with status 404) |
 | `src/layouts/BaseLayout.astro` | Document shell, skip link, meta/Open Graph tags, font preloads, canonical URL, header/footer |
 | `src/data/site.ts` | Shared profile metadata, social links, PDF metadata, featured projects, and JSON-LD/CSP helpers |
@@ -85,7 +85,7 @@ Stop and ask only when you can't continue without me, or before anything destruc
 - Put global styles in `src/styles/main.css` using the existing layers. Page-specific styles go in a scoped `<style>` block in that page. Do not introduce a second styling system.
 - Keep the homepage focused on the existing sections (intro, featured web projects, and quotations). Do not invent extra sections, third-party analytics, or unrequested content.
 - Load no unnecessary third-party origins. Fonts come from the Astro `fonts` config; the CSP (`astro.config.mjs` meta and `public/_headers`) must stay strict, with no `'unsafe-inline'`, allowing only Cloudflare Web Analytics (`static.cloudflareinsights.com` / `cloudflareinsights.com`).
-- If you add a public page, add it to `public/sitemap.xml`. If a PDF changes size noticeably, update its hint text in `src/data/site.ts`.
+- If you add a public page, add it to `public/sitemap.xml`. PDF size hints are computed at build time in `src/data/site.ts` from `public/assets/pdfs/`.
 - Preserve `public/assets/pdfs/Cameron-Morgan_Portfolio.pdf` and `public/assets/pdfs/Cameron-Morgan_Resume.pdf`. CI fails if they are missing from `dist/`.
 - Do not commit secrets, `.env*`, `node_modules`, `dist`, or `.cursor`.
 - Prefer editing existing files over adding new ones.
