@@ -99,49 +99,36 @@ function extractMeta(html, attr, name) {
 	return html.match(pattern)?.[1] ?? null;
 }
 
+/** @param {number} size */
+function formatPdfSizeHint(size) {
+	if (size >= 1024 * 1024) {
+		return `PDF, ${Math.round(size / (1024 * 1024))} MB`;
+	}
+	return `PDF, ${Math.max(1, Math.round(size / 1024))} KB`;
+}
+
 function checkDocumentSizeHints() {
-	const siteSource = readFileSync('src/data/site.ts', 'utf8');
-	const docsBlock = siteSource.match(
-		/export\s+const\s+documents\s*=\s*\{([\s\S]*?)\}\s*as\s+const;/,
-	)?.[1];
-	if (!docsBlock) {
-		fail('Could not locate documents definition in src/data/site.ts');
-		return;
-	}
-
-	const entries = [
-		...docsBlock.matchAll(/href:\s*['"]([^'"]+\.pdf)['"][\s\S]*?sizeHint:\s*['"]([^'"]+)['"]/g),
+	const pdfs = [
+		'assets/pdfs/Cameron-Morgan_Portfolio.pdf',
+		'assets/pdfs/Cameron-Morgan_Resume.pdf',
 	];
-	if (entries.length === 0) {
-		fail('No PDF sizeHint entries found in src/data/site.ts');
-		return;
-	}
+	const pages = ['dist/index.html', 'dist/about/index.html'].map((file) => ({
+		file,
+		html: readFileSync(file, 'utf8'),
+	}));
 
-	for (const [, href, sizeHint] of entries) {
-		const filePath = path.join('dist', href.replace(/^\//, ''));
+	for (const relPath of pdfs) {
+		const filePath = path.join('dist', relPath);
 		const stat = statSync(filePath, { throwIfNoEntry: false });
-		if (!stat?.isFile()) {
-			fail(`${filePath} referenced in src/data/site.ts is missing from dist/`);
+		if (!stat?.isFile() || !stat.size) {
+			fail(`${filePath} is missing or empty`);
 			continue;
 		}
-
-		const hintMatch = sizeHint.match(/^PDF,\s*(\d+(?:\.\d+)?)\s*(KB|MB)$/i);
-		if (!hintMatch) {
-			fail(`Unsupported sizeHint format "${sizeHint}" for ${href}`);
-			continue;
-		}
-
-		const [, valueStr, unitRaw] = hintMatch;
-		const unit = unitRaw.toUpperCase();
-		const divisor = unit === 'MB' ? 1024 * 1024 : 1024;
-		const decimals = valueStr.includes('.') ? valueStr.split('.')[1].length : 0;
-		const expected = Number((stat.size / divisor).toFixed(decimals));
-		const actualHint = Number(valueStr);
-
-		if (expected !== actualHint) {
-			fail(
-				`${href} sizeHint is "${sizeHint}", but ${filePath} is ${stat.size} B (expected "PDF, ${expected} ${unit}")`,
-			);
+		const expectedHint = `(${formatPdfSizeHint(stat.size)})`;
+		for (const { file, html } of pages) {
+			if (!html.includes(`/${relPath}`) || !html.includes(expectedHint)) {
+				fail(`${file} is missing /${relPath} with expected size hint "${expectedHint}"`);
+			}
 		}
 	}
 }

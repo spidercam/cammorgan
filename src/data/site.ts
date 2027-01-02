@@ -1,3 +1,15 @@
+import { statSync } from 'node:fs';
+import path from 'node:path';
+
+function formatPdfSizeHint(publicHref: string): string {
+	const filePath = path.join(process.cwd(), 'public', publicHref.replace(/^\//, ''));
+	const { size } = statSync(filePath);
+	if (size >= 1024 * 1024) {
+		return `PDF, ${Math.round(size / (1024 * 1024))} MB`;
+	}
+	return `PDF, ${Math.max(1, Math.round(size / 1024))} KB`;
+}
+
 export const site = {
 	url: 'https://www.cammorgan.com',
 	name: 'Cameron Morgan',
@@ -41,12 +53,12 @@ export const documents = {
 	portfolio: {
 		label: 'Portfolio',
 		href: '/assets/pdfs/Cameron-Morgan_Portfolio.pdf',
-		sizeHint: 'PDF, 2 MB',
+		sizeHint: formatPdfSizeHint('/assets/pdfs/Cameron-Morgan_Portfolio.pdf'),
 	},
 	resume: {
 		label: 'Resume/CV',
 		href: '/assets/pdfs/Cameron-Morgan_Resume.pdf',
-		sizeHint: 'PDF, 212 KB',
+		sizeHint: formatPdfSizeHint('/assets/pdfs/Cameron-Morgan_Resume.pdf'),
 	},
 } as const;
 
