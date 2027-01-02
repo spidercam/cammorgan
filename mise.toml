@@ -53,3 +53,13 @@ run = "node .github/scripts/site-check.mjs"
 [tasks."lint:sh"]
 description = "Lint shell scripts with shellcheck"
 run = "mise x shellcheck@0.11.0 -- shellcheck -x scripts/check-domains.sh"
+
+[tasks."verify:blood"]
+description = "Verify dist/ using the Blood verify-dist package"
+dir = "blood"
+run = "blood run --release verify_dist.main -- .."
+
+[tasks."test:blood"]
+description = "Run Blood workspace unit tests"
+dir = "blood"
+run = "blood test"

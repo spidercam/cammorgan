@@ -43,6 +43,11 @@ const LAYERS: readonly LayerSpec[] = [
 	},
 ];
 
+interface LayerSprite {
+	canvas: HTMLCanvasElement;
+	radius: number;
+}
+
 const CANVAS_SCALE = 0.5;
 const EPSILON_POS = 0.3;
 const EPSILON_ALPHA = 0.003;
@@ -51,24 +56,30 @@ const TRAIL_RATE = 2.76;
 const ALPHA_RATE = 5.0;
 const MAX_DT = 0.05;
 
-function drawGlow(
-	ctx: CanvasRenderingContext2D,
-	x: number,
-	y: number,
-	width: number,
-	height: number,
-	alpha: number,
-	dark: boolean,
-	spec: LayerSpec,
-) {
+function createLayerSprite(width: number, dark: boolean, spec: LayerSpec): LayerSprite {
 	const radius = Math.min(spec.maxRadius, Math.max(spec.minRadius, width * spec.widthFactor));
-	const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
-	const stops = dark ? spec.dark : spec.light;
-	for (const [offset, rgb, opacity] of stops) {
-		gradient.addColorStop(offset, `rgba(${rgb}, ${opacity * alpha})`);
+	const scaledRadius = radius * CANVAS_SCALE;
+	const size = Math.max(1, Math.ceil(scaledRadius * 2));
+	const center = size / 2;
+	const sprite = document.createElement('canvas');
+	sprite.width = size;
+	sprite.height = size;
+	const sctx = sprite.getContext('2d');
+	if (sctx) {
+		const gradient = sctx.createRadialGradient(center, center, 0, center, center, scaledRadius);
+		const stops = dark ? spec.dark : spec.light;
+		for (const [offset, rgb, opacity] of stops) {
+			gradient.addColorStop(offset, `rgba(${rgb}, ${opacity})`);
+		}
+		sctx.fillStyle = gradient;
+		sctx.fillRect(0, 0, size, size);
 	}
-	ctx.fillStyle = gradient;
-	ctx.fillRect(0, 0, width, height);
+	return { canvas: sprite, radius };
+}
+
+function drawSprite(ctx: CanvasRenderingContext2D, sprite: LayerSprite, x: number, y: number) {
+	const diameter = sprite.radius * 2;
+	ctx.drawImage(sprite.canvas, x - sprite.radius, y - sprite.radius, diameter, diameter);
 }
 
 export function initCursorAura(
@@ -96,6 +107,14 @@ export function initCursorAura(
 	let attached = false;
 	let rafId = 0;
 	let lastTime = 0;
+	let sprites: LayerSprite[] = [];
+	let spritesDark: boolean | null = null;
+
+	const rebuildSprites = (dark: boolean) => {
+		if (width <= 0) return;
+		sprites = LAYERS.map((spec) => createLayerSprite(width, dark, spec));
+		spritesDark = dark;
+	};
 
 	const resize = () => {
 		width = window.innerWidth;
@@ -103,6 +122,7 @@ export function initCursorAura(
 		canvas.width = Math.max(1, Math.round(width * CANVAS_SCALE));
 		canvas.height = Math.max(1, Math.round(height * CANVAS_SCALE));
 		ctx.setTransform(CANVAS_SCALE, 0, 0, CANVAS_SCALE, 0, 0);
+		rebuildSprites(isDark());
 	};
 
 	const draw = (now: number) => {
@@ -131,8 +151,14 @@ export function initCursorAura(
 
 		if (alpha > EPSILON_ALPHA) {
 			const dark = isDark();
-			drawGlow(ctx, trailX, trailY, width, height, alpha, dark, LAYERS[0]);
-			drawGlow(ctx, leadX, leadY, width, height, alpha, dark, LAYERS[1]);
+			if (sprites.length !== LAYERS.length || spritesDark !== dark) {
+				rebuildSprites(dark);
+			}
+			ctx.save();
+			ctx.globalAlpha = alpha;
+			drawSprite(ctx, sprites[0], trailX, trailY);
+			drawSprite(ctx, sprites[1], leadX, leadY);
+			ctx.restore();
 		}
 
 		const moving =

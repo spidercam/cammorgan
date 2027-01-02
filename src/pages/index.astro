@@ -146,12 +146,17 @@ const structuredDataJson = serializeJsonLd(structuredData);
 				</svg>
 			</button>
 		</div>
+		<p class="quote-counter js-only" aria-hidden="true" data-quote-counter>
+			01 / {String(quotes.length).padStart(2, '0')}
+		</p>
 		<p class="visually-hidden" aria-live="polite" aria-atomic="true" data-quote-status></p>
 	</section>
 	<script>
+		const section = document.querySelector<HTMLElement>('.quote-section');
 		const figures = document.querySelectorAll<HTMLElement>('.quote-section figure');
 		const prev = document.querySelector<HTMLButtonElement>('[data-quote-prev]');
 		const next = document.querySelector<HTMLButtonElement>('[data-quote-next]');
+		const counter = document.querySelector<HTMLElement>('[data-quote-counter]');
 		const status = document.querySelector<HTMLElement>('[data-quote-status]');
 		let current = 0;
 
@@ -161,6 +166,9 @@ const structuredDataJson = serializeJsonLd(structuredData);
 			current = (index + figures.length) % figures.length;
 			const active = figures[current];
 			active.ariaHidden = 'false';
+			if (counter) {
+				counter.textContent = `${String(current + 1).padStart(2, '0')} / ${String(figures.length).padStart(2, '0')}`;
+			}
 			if (status) {
 				const quote =
 					active.querySelector('blockquote')?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
@@ -175,6 +183,48 @@ const structuredDataJson = serializeJsonLd(structuredData);
 
 		prev?.addEventListener('click', () => showQuote(current - 1));
 		next?.addEventListener('click', () => showQuote(current + 1));
+
+		section?.addEventListener('keydown', (event) => {
+			if (event.key === 'ArrowLeft') {
+				event.preventDefault();
+				showQuote(current - 1);
+			} else if (event.key === 'ArrowRight') {
+				event.preventDefault();
+				showQuote(current + 1);
+			}
+		});
+
+		let touchStartX = 0;
+		let touchStartY = 0;
+		let trackingTouch = false;
+
+		section?.addEventListener(
+			'touchstart',
+			(event) => {
+				if (event.touches.length !== 1) {
+					trackingTouch = false;
+					return;
+				}
+				touchStartX = event.touches[0].clientX;
+				touchStartY = event.touches[0].clientY;
+				trackingTouch = true;
+			},
+			{ passive: true },
+		);
+
+		section?.addEventListener(
+			'touchend',
+			(event) => {
+				if (!trackingTouch || event.changedTouches.length !== 1) return;
+				trackingTouch = false;
+				const dx = event.changedTouches[0].clientX - touchStartX;
+				const dy = event.changedTouches[0].clientY - touchStartY;
+				if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+					showQuote(dx < 0 ? current + 1 : current - 1);
+				}
+			},
+			{ passive: true },
+		);
 	</script>
 </BaseLayout>
 
@@ -347,6 +397,14 @@ const structuredDataJson = serializeJsonLd(structuredData);
 
 	.quote-nav:focus-visible {
 		border-radius: 50%;
+	}
+
+	.quote-counter {
+		margin-top: 1rem;
+		font: 12px / 1 var(--font-mono);
+		letter-spacing: 0.08em;
+		color: var(--color-sub);
+		font-variant-numeric: tabular-nums;
 	}
 
 	@media (prefers-reduced-motion: no-preference) {

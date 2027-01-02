@@ -394,50 +394,50 @@ pub fn check_size_hint_match(size_hint: str, file_bytes: u64) -> Option<str> {
     .None
 }
 
+priv fn format_pdf_size_hint(size: u64) -> str {
+    if size >= 1048576 {
+        let mb = ((size.to_f64() / 1048576.0) + 0.5).to_u64()
+        "PDF, ${mb} MB"
+    } else {
+        let raw_kb = ((size.to_f64() / 1024.0) + 0.5).to_u64()
+        let kb = if raw_kb < 1 { 1 } else { raw_kb }
+        "PDF, ${kb} KB"
+    }
+}
+
 priv fn check_document_size_hints(root: str, mut errors: Vec<str>) needs { std.sys.Fs } {
-    let site_path = join_path(root, "src/data/site.ts")
-    let site_source = std.sys.Fs.read_text(site_path) ?? ""
-    let marker = "export const documents ="
-    let .Some(start) = find_opt(site_source, marker, 0) else {
-        errors.push("Could not locate documents definition in src/data/site.ts")
-        return
+    let pdfs: Vec<str> = [
+        "assets/pdfs/Cameron-Morgan_Portfolio.pdf",
+        "assets/pdfs/Cameron-Morgan_Resume.pdf",
+    ]
+    let page_files: Vec<str> = [
+        "dist/index.html",
+        "dist/about/index.html",
+    ]
+    let pages: Vec<(str, str)> = []
+    for file in page_files {
+        let html = std.sys.Fs.read_text(join_path(root, file)) ?? ""
+        pages.push((file.clone(), html))
     }
-    let .Some(end) = find_opt(site_source, "} as const;", start) else {
-        errors.push("Could not locate end of documents definition in src/data/site.ts")
-        return
-    }
-    let block = site_source[start..end]
-    let pos: u64 = 0
-    let count: u64 = 0
-    while pos < block.len() {
-        let .Some((href, after_href)) = extract_quoted_value(block, "href", pos) else {
-            break
-        }
-        let .Some((hint, after_hint)) = extract_quoted_value(block, "sizeHint", after_href) else {
-            break
-        }
-        pos = after_hint
-        if !href.ends_with(".pdf") {
-            continue
-        }
-        count = count + 1
-        let trimmed_href = if href.starts_with("/") { href[1..href.len()].clone() } else { href.clone() }
-        let dist_rel = "dist/${trimmed_href}"
+
+    for rel_path in pdfs {
+        let dist_rel = "dist/${rel_path}"
         let full = join_path(root, dist_rel)
         let .Some(st) = stat_opt(full) else {
-            errors.push("${dist_rel} referenced in src/data/site.ts is missing from dist/")
+            errors.push("${dist_rel} is missing or empty")
             continue
         }
-        if !(st.kind is .File) {
-            errors.push("${dist_rel} referenced in src/data/site.ts is missing from dist/")
+        if !(st.kind is .File) || st.len == 0 {
+            errors.push("${dist_rel} is missing or empty")
             continue
         }
-        if check_size_hint_match(hint, st.len) is .Some(msg) {
-            errors.push("${href} ${msg}")
+        let expected_hint = "(${format_pdf_size_hint(st.len)})"
+        let href = "/${rel_path}"
+        for (file, html) in pages {
+            if find_opt(html, href, 0) is .None || find_opt(html, expected_hint, 0) is .None {
+                errors.push("${file} is missing ${href} with expected size hint \"${expected_hint}\"")
+            }
         }
-    }
-    if count == 0 {
-        errors.push("No PDF sizeHint entries found in src/data/site.ts")
     }
 }
 
